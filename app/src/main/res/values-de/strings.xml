@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App und System (MainActivity und Launcher) -->
+    <string name="app_name">GURU3 Telefonbuch</string>
+    <string name="no_browser_message">Kein Browser verfügbar, um %1$s zu öffnen. Kopiere stattdessen den Link.</string>
+    <string name="copy_link">Link kopieren</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="website">Website</string>
+    <string name="extension">Durchwahl</string>
+    <string name="extension_copied">Durchwahl %1$s kopiert</string>
+    <string name="sip_chooser">Durchwahl öffnen mit</string>
+    <string name="cannot_open_extension">Durchwahl %1$s konnte auf diesem Gerät nicht geöffnet werden.</string>
+    <string name="copy_extension">Durchwahl kopieren</string>
+
+    <!-- Navigation und allgemeine Aktionen -->
+    <string name="app_title">EVENTPHONE GURU3</string>
+    <string name="phonebook">Telefonbuch</string>
+    <string name="phonebook_of">Telefonbuch von %1$s</string>
+    <string name="offline">Offline</string>
+    <string name="menu">Telefonbuch-Menü</string>
+    <string name="menu_expanded">Geöffnet</string>
+    <string name="menu_collapsed">Geschlossen</string>
+    <string name="dismiss_notice">Hinweis schließen</string>
+    <string name="ok">OK</string>
+    <string name="close">Schließen</string>
+    <string name="retry">Erneut versuchen</string>
+    <string name="delete">Löschen</string>
+
+    <!-- Suche -->
+    <string name="search_phonebook">Telefonbuch durchsuchen</string>
+    <string name="search_hint">Nummern, Namen, Orte…</string>
+    <string name="clear_search">Suche löschen</string>
+    <string name="search">Suchen</string>
+    <string name="type_to_search_hint">Gib 3 Zeichen ein, um automatisch zu suchen, oder tippe auf Suchen.</string>
+    <plurals name="results_found">
+        <item quantity="one">%1$d Durchwahl gefunden.</item>
+        <item quantity="other">%1$d Durchwahlen gefunden.</item>
+    </plurals>
+    <string name="saved_at">Gespeichert %1$s</string>
+    <string name="refresh_cache">Cache aktualisieren</string>
+    <string name="section_search_hint">Die Suche läuft auf diesem Gerät. „Cache aktualisieren“ prüft diese Seite online.</string>
+
+    <!-- Vollständiges Telefonbuch auf der Startseite -->
+    <plurals name="book_summary">
+        <item quantity="one">Vollständiges Telefonbuch · %1$d Durchwahl</item>
+        <item quantity="other">Vollständiges Telefonbuch · %1$d Durchwahlen</item>
+    </plurals>
+    <string name="book_saved_hint">Gespeichert %1$s\nDie Suche läuft auf diesem Gerät.</string>
+    <string name="refresh_now">Jetzt aktualisieren</string>
+    <string name="downloaded_entries">Heruntergeladene Einträge</string>
+    <string name="cached_entries">Gespeicherte Einträge</string>
+    <string name="hint_book">Offline verfügbar. Favoriten stehen oben.</string>
+    <string name="hint_no_saved">Noch keine gespeicherten Suchen. Ergebnisse, die du öffnest, erscheinen hier.</string>
+    <string name="hint_all_favorites">Alle gespeicherten Einträge stehen unter Favoriten.</string>
+    <string name="hint_cached_partial">Nur gespeicherte Suchergebnisse, nicht das vollständige Telefonbuch. Offline verfügbar.</string>
+    <string name="favorites">Favoriten</string>
+    <string name="favorites_empty">Tippe auf einen Stern, um eine Durchwahl hier zu behalten.</string>
+    <string name="daily_refresh">Täglich aktualisieren</string>
+    <string name="daily_refresh_help">Aktualisiert nur das öffentliche Telefonbuch etwa alle 24 Stunden, wenn eine Verbindung besteht. Es wird kein Login gespeichert.</string>
+
+    <!-- Automatische Synchronisierung auf der Startseite -->
+    <string name="sync_last_success">Letzte erfolgreiche Aktualisierung: %1$s</string>
+    <string name="sync_no_success">Letzte erfolgreiche Aktualisierung: noch keine</string>
+    <string name="sync_last_error">Letzter Fehler: %1$s</string>
+    <string name="sync_next">Nächste automatische Aktualisierung: etwa %1$s</string>
+    <string name="sync_next_off">Nächste automatische Aktualisierung: aus</string>
+    <string name="sync_timing_note">Android führt dies etwa alle 24 Stunden aus. Der genaue Zeitpunkt ist ungefähr.</string>
+    <string name="sync_error_network">Netzwerkfehler</string>
+    <string name="sync_error_auth">Login erforderlich</string>
+    <string name="sync_error_layout">Unerwarteter Telefonbuchinhalt</string>
+    <string name="sync_error_event">Event geändert</string>
+    <string name="sync_error_storage">Speicherfehler</string>
+
+    <!-- Menü -->
+    <string name="signed_in_as">Angemeldet als %1$s</string>
+    <string name="log_in">Anmelden</string>
+    <string name="log_out">Abmelden</string>
+    <string name="menu_events">Events</string>
+    <string name="menu_options">Optionen</string>
+    <string name="menu_my_extensions">Meine Durchwahlen</string>
+    <string name="menu_download_book">Vollständiges Telefonbuch herunterladen</string>
+    <string name="menu_refresh_book">Vollständiges Telefonbuch aktualisieren</string>
+    <string name="menu_clear_cache">Cache löschen</string>
+    <string name="menu_help">Suchhilfe</string>
+    <string name="menu_impressum">Impressum</string>
+
+    <!-- Dialoge für Cache löschen, Hilfe und Impressum -->
+    <string name="clear_cache_title">Cache löschen?</string>
+    <string name="clear_cache_message_public">Gespeicherte Suchseiten und das heruntergeladene Telefonbuch für die öffentliche Nutzung löschen? Favoriten bleiben erhalten.</string>
+    <string name="clear_cache_message_session">Gespeicherte Suchseiten und das heruntergeladene Telefonbuch für diese Sitzung löschen? Favoriten bleiben erhalten.</string>
+    <string name="clear_cache_daily_note">Die tägliche Aktualisierung wird ausgeschaltet.</string>
+    <string name="help_text">Gib 3 oder mehr Zeichen für die automatische Suche ein, oder tippe bei einem kürzeren Begriff auf Suchen.\n\nLösche die Suche, um Favoriten und gespeicherte Einträge zu durchsuchen. Ohne Download brauchen Offline-Suchen denselben Begriff, dieselbe Sortierung und dieselbe Seite. Lade das vollständige Telefonbuch herunter, um auf dem Gerät zu suchen. „Cache aktualisieren“ prüft nur die angezeigte Seite online.\n\n„Jetzt aktualisieren“ lädt das vollständige Telefonbuch neu. Öffentliche Kontakte werden in Stapeln über CardDAV geladen. Spätere Aktualisierungen holen nur Änderungen, wenn möglich.\n\nNach dem Herunterladen des öffentlichen Telefonbuchs kannst du die tägliche Aktualisierung einschalten. Sie läuft etwa alle 24 Stunden, wenn eine Verbindung besteht, und speichert kein Login. Angemeldete Telefonbücher müssen Seite für Seite mit geöffneter App heruntergeladen werden.\n\nTippe auf einen Stern, um einen Favoriten hinzuzufügen oder zu entfernen. Beim Löschen des Caches bleiben Favoriten erhalten. Beim Wechsel des Events werden sie entfernt.\n\nIn den Optionen kannst du die vollständige Synchronisierung auf WLAN beschränken, festlegen, was ein Tippen auf eine Durchwahl tut, Favoritengruppen einblenden und die Sprache ändern. Ein langes Drücken auf eine Durchwahl kopiert sie immer. Unter Events kannst du das Telefonbuch eines anderen Events herunterladen.\n\nAngemeldete Suchen, Cache, Favoriten und Downloads bleiben nur für diese Sitzung im Speicher. Beim Abmelden wird der öffentliche Cache wiederhergestellt.</string>
+    <string name="impressum_text">Dies ist ein inoffizielles, unabhängiges Projekt. Es ist nicht mit EVENTPHONE oder GURU3 verbunden und wird von ihnen nicht unterstützt.\n\nOffizielle Websites:</string>
+
+    <!-- Anmeldung und Sitzung -->
+    <string name="session_help">Angemeldete Suchen, Cache, Favoriten und Downloads bleiben nur für diese Sitzung im Speicher. Beim Abmelden wird der öffentliche Cache wiederhergestellt.</string>
+    <string name="logging_in">Anmeldung läuft…</string>
+    <string name="logging_out">Abmeldung läuft…</string>
+    <string name="login_title">Bei GURU3 anmelden</string>
+    <string name="login_intro">Diese inoffizielle App sendet deinen Benutzernamen und dein Passwort direkt über HTTPS an guru3.eventphone.de. Sie speichert dein Passwort nicht.</string>
+    <string name="username">Benutzername</string>
+    <string name="password">Passwort</string>
+
+    <!-- Bestätigung für Download und Aktualisierung -->
+    <string name="book_download_title">Vollständiges Telefonbuch herunterladen?</string>
+    <string name="book_refresh_title">Vollständiges Telefonbuch aktualisieren?</string>
+    <string name="book_dialog_public">Öffentliche Kontakte werden in Stapeln über CardDAV geladen. Spätere Aktualisierungen holen nur Änderungen, wenn möglich.\n\nDas Telefonbuch bleibt 7 Tage lang für Offline-Suchen auf diesem Gerät. Nach dem Herunterladen kannst du die tägliche Aktualisierung einschalten.</string>
+    <string name="book_dialog_private">Lass die App geöffnet, während sie jede Seite herunterlädt. Das kann hunderte Anfragen senden, eine pro Sekunde. Du kannst jederzeit abbrechen.\n\nDas Telefonbuch bleibt nur für diese angemeldete Sitzung im Speicher. Die tägliche Aktualisierung gilt nur für öffentliche Kontakte.</string>
+    <string name="book_dialog_keep_copy">Deine aktuelle Kopie bleibt verfügbar, bis die Aktualisierung erfolgreich ist.</string>
+    <string name="download">Herunterladen</string>
+    <string name="refresh">Aktualisieren</string>
+
+    <!-- Fortschritt von Download und Aktualisierung -->
+    <string name="downloading">Wird heruntergeladen</string>
+    <string name="refreshing_book">Wird aktualisiert</string>
+    <string name="progress_start">%1$s…</string>
+    <string name="progress_count">%1$s · %2$d / %3$d %4$s</string>
+    <string name="unit_contacts">Kontakte</string>
+    <string name="unit_pages">Seiten</string>
+
+    <!-- Durchwahl-Zeilen -->
+    <string name="action_open_dialer">Wählhilfe öffnen</string>
+    <string name="action_open_sip">SIP-App öffnen</string>
+    <string name="extension_spoken">Durchwahl %1$s</string>
+    <string name="favorite_add">%1$s zu Favoriten hinzufügen</string>
+    <string name="favorite_remove">%1$s aus Favoriten entfernen</string>
+
+    <!-- Tabelle, Sortierung und Blättern -->
+    <string name="column_extension">Durchwahl</string>
+    <string name="column_name">Name</string>
+    <string name="column_type">Typ</string>
+    <string name="column_location">Ort</string>
+    <string name="column_ext_short">Durchw.</string>
+    <string name="column_header">%1$s %2$s</string>
+    <string name="sort_compact">Sortieren ▾</string>
+    <string name="sort_active">Sortierung: %1$s %2$s</string>
+    <string name="sort_menu_item">%1$s · %2$s</string>
+    <string name="sort_ascending">Aufsteigend</string>
+    <string name="sort_descending">Absteigend</string>
+    <string name="sort_state">%1$s, %2$s</string>
+    <string name="sort_not_sorted">Nicht sortiert</string>
+    <string name="sort_by">Nach %1$s sortieren</string>
+    <string name="pager_first">Erste</string>
+    <string name="pager_previous">Zurück</string>
+    <string name="pager_next">Weiter</string>
+    <string name="pager_last">Letzte</string>
+    <string name="pager_go">Seite: %1$s</string>
+    <string name="pager_page_of">Seite %1$d von %2$d</string>
+    <string name="pager_count">%1$d / %2$d</string>
+
+    <!-- Lade- und Fehlerhinweise aus Code-Werten -->
+    <string name="notice_searching">Suche läuft…</string>
+    <string name="notice_refreshing">Wird aktualisiert…</string>
+    <string name="notice_sorting">Wird sortiert…</string>
+    <string name="notice_loading_page">Seite %1$s wird geladen…</string>
+    <string name="notice_event_changed">Das Event hat gewechselt. Suche erneut, um das neue Telefonbuch zu laden.</string>
+    <string name="notice_session_expired">Deine Sitzung ist abgelaufen. Melde dich erneut an.</string>
+    <string name="notice_login_required">Melde dich an, um dieses Telefonbuch zu durchsuchen.</string>
+    <string name="notice_refresh_failed">Aktualisierung fehlgeschlagen. Gespeicherte Ergebnisse werden angezeigt.</string>
+    <string name="notice_offline_page">Diese Seite ist nicht gespeichert.</string>
+    <string name="notice_search_failed">Seite %1$s konnte nicht geladen werden.</string>
+    <string name="notice_storage_pages">Seiten konnten auf diesem Gerät nicht gelesen oder gespeichert werden.</string>
+    <string name="notice_storage_saved">Änderungen konnten auf diesem Gerät nicht gespeichert werden.</string>
+    <string name="notice_signed_in">Angemeldet als %1$s.</string>
+    <string name="notice_login_failed">Anmeldung fehlgeschlagen. Prüfe Benutzername und Passwort.</string>
+    <string name="notice_signed_out">Abgemeldet.</string>
+    <string name="notice_signed_out_local">Auf diesem Gerät abgemeldet. Die Sitzung auf dem Server kann noch offen sein.</string>
+    <string name="notice_downloaded">%1$s Durchwahlen für %2$s heruntergeladen.</string>
+    <string name="notice_download_canceled">Download abgebrochen.</string>
+    <string name="notice_offline_stopped">Download beendet, weil dieses Gerät offline gegangen ist.</string>
+    <string name="notice_wifi_required">Die vollständige Synchronisierung braucht WLAN. Verbinde dich mit WLAN oder schalte die WLAN-Beschränkung in den Optionen aus.</string>
+    <string name="notice_already_syncing">Eine Telefonbuch-Synchronisierung läuft bereits.</string>
+    <string name="notice_login_for_download">Melde dich erneut an, um das Telefonbuch herunterzuladen.</string>
+    <string name="notice_download_changed">Das Telefonbuch hat sich während des Downloads geändert. Versuche es erneut.</string>
+    <string name="notice_download_failed">Das Telefonbuch konnte nicht heruntergeladen werden. Versuche es erneut.</string>
+    <string name="notice_download_storage">Das heruntergeladene Telefonbuch konnte auf diesem Gerät nicht gespeichert werden.</string>
+    <string name="notice_schedule_failed">Die tägliche Aktualisierung konnte auf diesem Gerät nicht geplant werden.</string>
+    <string name="notice_my_load_failed">Deine Durchwahlen konnten nicht geladen werden.</string>
+    <string name="notice_my_session_expired">Deine Sitzung ist abgelaufen. Melde dich erneut an.</string>
+
+    <!-- Event-Auswahl -->
+    <string name="events_title">Events</string>
+    <string name="events_loading">Events werden geladen…</string>
+    <string name="events_failed">Die Events konnten nicht geladen werden.</string>
+    <string name="events_empty">Keine Events verfügbar.</string>
+    <string name="events_current">Aktuelles Event: %1$s</string>
+    <string name="events_current_marker">Aktuell</string>
+    <string name="events_choose">Event %1$s auswählen</string>
+    <string name="events_switch_title">Zu %1$s wechseln?</string>
+    <string name="events_switch_message">Beim Wechsel zu %1$s werden die gespeicherten Event-Seiten, das heruntergeladene Telefonbuch und die Favoriten ersetzt. Das Telefonbuch wird danach erneut über CardDAV heruntergeladen.</string>
+    <string name="events_switch_confirm">Wechseln und herunterladen</string>
+    <string name="events_download_title">Telefonbuch für %1$s herunterladen?</string>
+    <string name="events_download_message">Das Telefonbuch für %1$s über CardDAV herunterladen? Es bleibt 7 Tage lang für Offline-Suchen auf diesem Gerät.</string>
+
+    <!-- Optionen -->
+    <string name="options_title">Optionen</string>
+    <string name="options_wifi_title">Vollständige Synchronisierung nur über WLAN</string>
+    <string name="options_wifi_help">Gilt für Downloads und Aktualisierungen des vollständigen Telefonbuchs, Event-Downloads und die tägliche Aktualisierung. Suchen sind nicht betroffen. Ein langes Drücken auf eine Durchwahl kopiert sie immer.</string>
+    <string name="options_number_title">Tippen auf eine Durchwahl</string>
+    <string name="options_number_dial">Wählhilfe öffnen</string>
+    <string name="options_number_sip">SIP-App öffnen (z. B. Linphone)</string>
+    <string name="options_number_help">Ein langes Drücken auf eine Durchwahl kopiert sie immer.</string>
+    <string name="options_groups_title">Favoritengruppen</string>
+    <string name="options_groups_help">Gruppenfilter auf der Startseite anzeigen und Favoriten in eigene Gruppen sortieren.</string>
+    <string name="options_language_title">Sprache</string>
+    <string name="options_language_system">System</string>
+    <string name="options_language_en">English</string>
+    <string name="options_language_de">Deutsch</string>
+    <string name="options_language_nl">Nederlands</string>
+
+    <!-- Favoritengruppen -->
+    <string name="group_all">Alle</string>
+    <string name="group_ungrouped">Ohne Gruppe</string>
+    <string name="group_none">Keine</string>
+    <string name="group_dialog_title">Gruppe für %1$s</string>
+    <string name="group_dialog_help">Wähle eine Gruppe für %1$s. Du kannst auch einen neuen Namen eingeben.</string>
+    <string name="group_new_label">Neue Gruppe (max. 40 Zeichen)</string>
+    <string name="group_save">Speichern</string>
+    <string name="group_row_label">Gruppe: %1$s</string>
+    <string name="group_filter_empty">Noch keine Favoriten in dieser Gruppe.</string>
+
+    <!-- Meine Durchwahlen -->
+    <string name="my_title">Meine Durchwahlen</string>
+    <string name="my_loading">Deine Durchwahlen werden geladen…</string>
+    <string name="my_empty">Für dieses Konto wurden keine Durchwahlen gefunden.</string>
+    <string name="my_listed">Im Telefonbuch eingetragen</string>
+    <string name="my_unlisted">Nicht im Telefonbuch eingetragen</string>
+</resources>
