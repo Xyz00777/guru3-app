@@ -1,0 +1,196 @@
+name: Android CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'release/**'
+      - 'feature/**'
+    tags:
+      - 'v*'
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build, test and lint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      signed: ${{ steps.signing.outputs.enabled }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform 36 and build-tools 36.0.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          test -n "$SDK_ROOT"
+          test -d "$SDK_ROOT/platforms/android-36"
+          test -x "$SDK_ROOT/build-tools/36.0.0/aapt2"
+          test -x "$SDK_ROOT/build-tools/36.0.0/apksigner"
+          echo "Android SDK ready at $SDK_ROOT (platform 36, build-tools 36.0.0)."
+
+      # Secrets are only exposed to this step on push/tag runs. Pull requests from
+      # any source, including same-repository branches, never receive them.
+      - name: Prepare signing keystore for push and tag runs
+        id: signing
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_BASE64:-}" ] || [ -z "${KEYSTORE_PASSWORD:-}" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Signing secrets ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD are not configured; the release APK will be built unsigned."
+            exit 0
+          fi
+          KEYSTORE_PATH="$RUNNER_TEMP/guru3.p12"
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > "$KEYSTORE_PATH"
+          if [ ! -s "$KEYSTORE_PATH" ]; then
+            echo "::error::Decoded keystore at $KEYSTORE_PATH is empty; check ANDROID_KEYSTORE_BASE64."
+            exit 1
+          fi
+          {
+            echo "GURU3_KEYSTORE=$KEYSTORE_PATH"
+            echo "GURU3_STORE_PASSWORD=$KEYSTORE_PASSWORD"
+          } >> "$GITHUB_ENV"
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+          echo "::add-mask::$KEYSTORE_PASSWORD"
+          echo "Signing keystore prepared at $KEYSTORE_PATH."
+
+      - name: Test, lint and assemble debug plus release
+        shell: bash
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --stacktrace
+
+      - name: Stage APK artifacts
+        id: stage
+        shell: bash
+        env:
+          SIGNING_ENABLED: ${{ steps.signing.outputs.enabled }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          debug_apk="app/build/outputs/apk/debug/app-debug.apk"
+          release_apk="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          if [ ! -f "$debug_apk" ]; then
+            echo "::error::Expected debug APK at $debug_apk"
+            exit 1
+          fi
+          if [ -z "$release_apk" ] || [ ! -f "$release_apk" ]; then
+            echo "::error::No release APK found under app/build/outputs/apk/release"
+            exit 1
+          fi
+          cp "$debug_apk" dist/guru3-debug.apk
+          if [ "$SIGNING_ENABLED" = "true" ]; then
+            SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+            "$SDK_ROOT/build-tools/36.0.0/apksigner" verify --verbose "$release_apk"
+            cp "$release_apk" dist/guru3-signed-release.apk
+            echo "release_kind=signed" >> "$GITHUB_OUTPUT"
+            echo "Signed release APK: dist/guru3-signed-release.apk"
+          else
+            cp "$release_apk" dist/guru3-unsigned-release.apk
+            echo "release_kind=unsigned" >> "$GITHUB_OUTPUT"
+            echo "UNSIGNED release APK (not for distribution): dist/guru3-unsigned-release.apk"
+          fi
+          ls -l dist
+
+      - name: Upload debug APK
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: guru3-debug-apk
+          path: dist/guru3-debug.apk
+          if-no-files-found: ignore
+
+      - name: Upload signed release APK
+        if: always() && steps.signing.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: guru3-signed-release-apk
+          path: dist/guru3-signed-release.apk
+          if-no-files-found: ignore
+
+      - name: Upload unsigned release APK
+        if: always() && steps.signing.outputs.enabled != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: guru3-unsigned-release-apk
+          path: dist/guru3-unsigned-release.apk
+          if-no-files-found: ignore
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Require a signed build for tag releases
+        shell: bash
+        env:
+          SIGNED: ${{ needs.build.outputs.signed }}
+        run: |
+          set -euo pipefail
+          if [ "$SIGNED" != "true" ]; then
+            echo "::error title=Release not published::Tag ${GITHUB_REF_NAME} requires repository secrets ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD. The unsigned APK from this run is available as the guru3-unsigned-release-apk workflow artifact and was not published as a GitHub Release."
+            exit 1
+          fi
+
+      - name: Download signed release APK
+        uses: actions/download-artifact@v8
+        with:
+          name: guru3-signed-release-apk
+          path: dist
+
+      - name: Download debug APK
+        uses: actions/download-artifact@v8
+        with:
+          name: guru3-debug-apk
+          path: dist
+
+      - name: Create GitHub Release with APKs
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          test -s dist/guru3-signed-release.apk
+          test -s dist/guru3-debug.apk
+          ls -l dist
+          gh release create "$TAG" \
+            dist/guru3-signed-release.apk \
+            dist/guru3-debug.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "Guru3 Phonebook $TAG" \
+            --generate-notes
