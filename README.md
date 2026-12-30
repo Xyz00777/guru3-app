@@ -8,6 +8,13 @@ Unofficial native Android client for the public [EVENTPHONE GURU3 phonebook](htt
 >
 > **LLM disclosure:** This project was created entirely with the assistance of large language models (LLMs). Review the code before relying on it in production or security-sensitive environments. It is provided without warranty under the MIT License.
 
+## Screenshots
+
+<p align="center">
+  <img src="screenshots/search-light.png" alt="Phonebook search in light theme" width="260">
+  <img src="screenshots/search-dark.png" alt="Phonebook search in dark theme" width="260">
+</p>
+
 ## Features
 
 - Search the public phonebook by name, extension or location.
