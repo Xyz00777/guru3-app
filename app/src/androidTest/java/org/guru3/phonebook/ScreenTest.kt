@@ -298,18 +298,32 @@ class ScreenTest {
         ui.onNodeWithTag("eventRow-Test Camp").performClick()
         ui.onNodeWithText("Current event: Test Camp").assertDoesNotExist()
         ui.runOnIdle { assertEquals(2, actions.size) }
-        // Another event explains the replacement and only then downloads.
+        // An uncached event confirms before downloading; other events stay cached.
         ui.onNodeWithTag("eventSwitcher").performClick()
         ui.runOnIdle { state.value = state.value.copy(events = listOf("Test Camp", "Other Camp")) }
         ui.onNodeWithTag("eventRow-Other Camp").performClick()
         ui.onNodeWithText("Switch to Other Camp?").assertExists()
-        ui.onNodeWithText("replaces the saved event pages, the downloaded phonebook and favorites",
-            substring = true).assertExists()
+        ui.onNodeWithText("other events stay on this device", substring = true).assertExists()
         ui.onNodeWithText("CardDAV", substring = true).assertExists()
         ui.onNodeWithText("Switch and download").performClick()
         ui.runOnIdle {
             assertEquals(4, actions.size)
             assertEquals(Action.DownloadEvent("Other Camp"), actions.last())
+        }
+    }
+
+    @Test fun eventsCachedEventSwitchesWithoutDownloadPrompt() {
+        val actions = mutableListOf<Action>()
+        val state = mutableStateOf(SearchUiState(
+            library = Library(event = "Test Camp", bookSavedAt = 1234L, bookCount = 10),
+            cachedEvents = setOf("Test Camp", "Other Camp")))
+        ui.setContent { PhonebookScreen(state.value, actions::add) }
+        ui.onNodeWithTag("eventSwitcher").performClick()
+        ui.runOnIdle { state.value = state.value.copy(events = listOf("Test Camp", "Other Camp")) }
+        ui.onNodeWithTag("eventRow-Other Camp").performClick()
+        ui.onNodeWithText("Switch to Other Camp?").assertDoesNotExist()
+        ui.runOnIdle {
+            assertEquals(listOf(Action.LoadEvents, Action.SwitchEvent("Other Camp")), actions)
         }
     }
 
@@ -324,6 +338,47 @@ class ScreenTest {
         ui.onNodeWithText("CardDAV", substring = true).assertExists()
         ui.onNodeWithText("Download").performClick()
         ui.runOnIdle { assertEquals(Action.DownloadEvent("Test Camp"), actions.last()) }
+    }
+
+    @Test fun favoriteLongPressOpensMoveUpAndDown() {
+        val first = Entry("0042", "Info desk", "DECT", "Hall")
+        val second = Entry("0102", "Reception", "SIP", "Lobby")
+        val library = Library(event = page.event, entries = listOf(first, second),
+            favorites = listOf(first, second))
+        val actions = mutableListOf<Action>()
+        ui.setContent { PhonebookScreen(SearchUiState(library = library, offline = true), actions::add) }
+
+        // Long-pressing the extension number still copies it.
+        ui.onNodeWithContentDescription("Extension 0 0 4 2").performTouchInput { longClick() }
+        ui.runOnIdle { assertEquals(listOf(Action.Copy("0042")), actions) }
+        actions.clear()
+
+        ui.onNodeWithText("Info desk").performTouchInput { longClick() }
+        ui.onNodeWithText("Move 0042").assertExists()
+        ui.onNodeWithTag("favoriteMoveUp").assertIsNotEnabled()
+        ui.onNodeWithTag("favoriteMoveDown").performClick()
+        ui.runOnIdle {
+            assertEquals(listOf(Action.MoveFavorite(page.event, "0042", "0102")), actions)
+        }
+        ui.onNodeWithText("Move 0042").assertDoesNotExist()
+
+        ui.onNodeWithText("Reception").performTouchInput { longClick() }
+        ui.onNodeWithTag("favoriteMoveUp").performClick()
+        ui.runOnIdle {
+            assertEquals(Action.MoveFavorite(page.event, "0102", "0042"), actions.last())
+        }
+    }
+
+    @Test fun optionsChangeDefaultSort() {
+        val actions = mutableListOf<Action>()
+        ui.setContent { PhonebookScreen(SearchUiState(offline = true), actions::add) }
+        menu("Options")
+        ui.onNodeWithTag("optionSort-NAME").performScrollTo().performClick()
+        ui.onNodeWithTag("optionSort-EXTENSION").performScrollTo().performClick()
+        ui.runOnIdle {
+            assertEquals(listOf(Action.SetDefaultSort(SortField.NAME),
+                Action.SetDefaultSort(SortField.EXTENSION)), actions)
+        }
     }
 
     @Test fun favoriteGroupsFilterAssignAndKeepStars() {

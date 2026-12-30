@@ -28,4 +28,16 @@ class ExtensionSortTest {
             listOf("1000", "0042", "999", "42").sortedWith(Comparator(::compareExtensions))
         )
     }
+
+    @Test fun defaultSortFieldChoosesExtensionOrName() {
+        val mixed = listOf(
+            Entry("0102", "Zulu", "SIP", ""),
+            Entry("0042", "alpha", "DECT", ""),
+            Entry("1000", "Beta", "SIP", "")
+        )
+        assertEquals(listOf("0042", "0102", "1000"),
+            sortEntries(mixed, SortField.EXTENSION).map { it.extension })
+        assertEquals(listOf("alpha", "Beta", "Zulu"),
+            sortEntries(mixed, SortField.NAME).map { it.name })
+    }
 }

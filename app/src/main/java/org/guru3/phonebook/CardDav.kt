@@ -69,7 +69,7 @@ class CardDav(internal val root: HttpUrl = "https://guru3.eventphone.de/dav".toH
         val collection = books.singleOrNull { (url, prop) ->
             url.pathSegments.last() == event && prop.one("displayname").value() == event &&
                 prop.one("resourcetype").children("addressbook", CARD).size == 1
-        }?.url ?: throw InconsistentBook()
+        }?.url ?: throw EventMissing()
 
         val tags = linkedMapOf<String, String>()
         val old = previous?.takeIf { it.event == event }

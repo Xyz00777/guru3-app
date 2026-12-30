@@ -283,6 +283,31 @@ class DailyRefreshTest {
         }
     }
 
+    @Test fun missingEventDuringAutomaticRefreshClearsCacheAndDisablesDaily() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val prefs = FakeDailyPreference(true)
+            val directory = Directory(cache, BookSync { _, _, _ -> throw EventMissing() }, source)
+            cache.saveBook(book.copy(savedAt = 0))
+            val store = MemorySettingsStore()
+            val model = PhonebookViewModel(directory, prefs, store) { testScheduler.currentTime }
+            model.reloadLocal()
+            runCurrent()
+            model.onForeground()
+            advanceTimeBy(day)
+            runCurrent()
+            assertNull(cache.book())
+            assertFalse(prefs.enabled)
+            assertFalse(model.state.value.dailyRefresh)
+            assertTrue(model.state.value.library.event.isEmpty())
+            assertEquals(Code.EVENT_REMOVED, model.state.value.notice?.code)
+            assertEquals(Code.EVENT, store.sync().lastError)
+            model.onBackground()
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
     @Test fun foregroundDailyRefreshThrottlesFailuresAndHonorsNetwork() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
@@ -350,7 +375,7 @@ private class FakeDailyPreference(enabled: Boolean = false) : DailyRefreshPrefer
 private class DailyCache : PageCache {
     private var snapshot: Book? = null
     private val pages = mutableMapOf<SearchKey, PhonebookPage>()
-    private val favorites = mutableMapOf<String, Entry>()
+    private val favorites = linkedMapOf<String, Entry>()
     private var event = ""
     val groupCalls = mutableListOf<Triple<String, String, String>>()
 
@@ -367,6 +392,37 @@ private class DailyCache : PageCache {
 
     override suspend fun setFavoriteGroup(event: String, extension: String, group: String) {
         groupCalls += Triple(event, extension, group)
+    }
+
+    override suspend fun moveFavorite(event: String, extension: String, targetExtension: String) {
+        if (event != this.event) return
+        val keys = favorites.keys.toMutableList()
+        val from = keys.indexOf(extension)
+        val to = keys.indexOf(targetExtension)
+        if (from < 0 || to < 0 || from == to) return
+        val movedKey = keys.removeAt(from)
+        keys.add(to, movedKey)
+        val reordered = keys.associateWith { favorites.getValue(it) }
+        favorites.clear()
+        favorites.putAll(reordered)
+    }
+
+    override suspend fun cachedEvents(): Set<String> =
+        if (snapshot != null || pages.isNotEmpty() || favorites.isNotEmpty()) setOf(event) else emptySet()
+
+    override suspend fun activateEvent(event: String): Boolean {
+        if (event !in cachedEvents()) return false
+        this.event = event
+        return true
+    }
+
+    override suspend fun discardEvent(event: String): Boolean {
+        if (event != this.event || event.isEmpty()) return false
+        pages.clear()
+        snapshot = null
+        favorites.clear()
+        this.event = ""
+        return true
     }
 
     override suspend fun library() = Library(

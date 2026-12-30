@@ -24,6 +24,20 @@ internal fun compareExtensions(first: String, second: String): Int {
     return if (length != 0) length else first.compareTo(second)
 }
 
+internal fun compareEntriesByName(first: Entry, second: Entry): Int {
+    val byName = String.CASE_INSENSITIVE_ORDER.compare(first.name, second.name)
+    return if (byName != 0) byName else compareExtensions(first.extension, second.extension)
+}
+
+internal val compareByName = Comparator<Entry>(::compareEntriesByName)
+
+internal fun sortEntries(entries: List<Entry>, field: SortField): List<Entry> = when (field) {
+    SortField.EXTENSION -> entries.sortedWith(Comparator { first, second ->
+        compareExtensions(first.extension, second.extension)
+    })
+    SortField.NAME -> entries.sortedWith(compareByName)
+}
+
 // GURU3 also matches vanity numbers, e.g. HELP → 4357.
 private fun keypad(term: String) = buildString {
     for (c in term.uppercase()) when (c) {
@@ -41,14 +55,13 @@ internal suspend fun Book.search(key: SearchKey): PhonebookPage = withContext(Di
             (digits.isNotEmpty() && it.extension.contains(digits))
     }
     val field = key.order.removePrefix("-")
-    val comparator = if (field == "extension") {
-        Comparator<Entry> { first, second ->
+    val comparator = when (field) {
+        "extension" -> Comparator<Entry> { first, second ->
             compareExtensions(first.extension, second.extension)
         }
-    } else {
-        compareBy<Entry, String>(String.CASE_INSENSITIVE_ORDER) {
+        "name" -> compareByName
+        else -> compareBy<Entry, String>(String.CASE_INSENSITIVE_ORDER) {
             when (field) {
-                "name" -> it.name
                 "location" -> it.location
                 "type" -> it.type
                 else -> it.extension

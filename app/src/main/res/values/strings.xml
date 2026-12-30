@@ -85,9 +85,9 @@
 
     <!-- Clear cache, help and Impressum dialogs -->
     <string name="clear_cache_title">Clear cache?</string>
-    <string name="clear_cache_message_public">Delete cached search pages and the downloaded phonebook for public use? Favorites will stay.</string>
+    <string name="clear_cache_message_public">Delete all cached search pages and downloaded phonebooks for public use? Favorites and their order will stay.</string>
     <string name="clear_cache_daily_note">Daily refresh will turn off.</string>
-    <string name="help_text">Type 3 or more characters for automatic search, or press Search for a shorter term.\n\nClear the search to browse favorites and saved entries. Without a download, offline searches need the same term, sorting and page. Download the full phonebook for on-device searches. Refresh cache checks only the displayed page online.\n\nRefresh now updates the full phonebook. Public contacts download in batches via CardDAV. Later updates fetch only changes when possible.\n\nYou can turn on daily refresh in Options after downloading the public phonebook. While the app is open, it updates about every 24 hours when connected, without storing a login. Options also shows the last successful refresh and lets you clear cached pages and the downloaded phonebook.\n\nTap a star to add or remove a favorite. Clearing the cache keeps favorites. Changing events removes them.\n\nIn Options you can also limit full sync to WLAN, choose what tapping an extension does, show favorite groups and change the language. Long-pressing an extension always copies it. Tap the event name at the top to switch events and download another event’s phonebook.\n\nSigning in enables My extensions. The public phonebook, favorites, downloads and saved pages remain available while you are signed in. Logging out ends only the account session.</string>
+    <string name="help_text">Type 3 or more characters for automatic search, or press Search for a shorter term.\n\nClear the search to browse favorites and saved entries. Without a download, offline searches need the same term, sorting and page. Download the full phonebook for on-device searches. Refresh cache checks only the displayed page online.\n\nRefresh now updates the full phonebook. Public contacts download in batches via CardDAV. Later updates fetch only changes when possible.\n\nYou can turn on daily refresh in Options after downloading the public phonebook. While the app is open, it updates about every 24 hours when connected, without storing a login. Options also shows the last successful refresh and lets you clear cached pages and the downloaded phonebook.\n\nTap a star to add or remove a favorite. Long-press a favorite row to move it up or down. Clearing the cache keeps favorites and their order. Each event keeps its own favorites; removing an event removes its favorites too.\n\nIn Options you can also limit full sync to WLAN, choose what tapping an extension does, show favorite groups, choose the default sort by extension number or registered name, and change the language. Long-pressing an extension always copies it. Tap the event name at the top to switch events. Each event keeps its own cached pages, downloaded phonebook and favorites, so switching back does not download again. If a cached event is no longer offered by GURU3, its cached data is removed.\n\nSigning in enables My extensions. The public phonebook, favorites, downloads and saved pages remain available while you are signed in. Logging out ends only the account session.</string>
     <string name="impressum_text">This is an unofficial, independent project. It is not affiliated with or endorsed by EVENTPHONE or GURU3.\n\nOfficial websites:</string>
 
     <!-- Login and session -->
@@ -120,6 +120,7 @@
     <string name="extension_spoken">Extension %1$s</string>
     <string name="favorite_add">Add %1$s to favorites</string>
     <string name="favorite_remove">Remove %1$s from favorites</string>
+    <string name="favorite_move_action">Move favorite %1$s</string>
 
     <!-- Table, sorting and pager -->
     <string name="column_extension">Extension</string>
@@ -170,6 +171,7 @@
     <string name="notice_download_changed">The phonebook changed during the download. Try again.</string>
     <string name="notice_download_failed">Couldn’t download the phonebook. Try again.</string>
     <string name="notice_download_storage">Couldn’t save the downloaded phonebook on this device.</string>
+    <string name="notice_event_removed">Removed cached data because %1$s is no longer available.</string>
     <string name="notice_my_load_failed">Couldn’t load your extensions.</string>
     <string name="notice_my_session_expired">Your session expired. Log in again.</string>
 
@@ -182,10 +184,10 @@
     <string name="events_current_marker">Current</string>
     <string name="events_choose">Choose event %1$s</string>
     <string name="events_switch_title">Switch to %1$s?</string>
-    <string name="events_switch_message">Switching to %1$s replaces the saved event pages, the downloaded phonebook and favorites. The phonebook then downloads again via CardDAV.</string>
+    <string name="events_switch_message">Switch to %1$s and download its phonebook via CardDAV? Cached pages, downloaded phonebooks and favorites for other events stay on this device.</string>
     <string name="events_switch_confirm">Switch and download</string>
     <string name="events_download_title">Download phonebook for %1$s?</string>
-    <string name="events_download_message">Download the phonebook for %1$s via CardDAV? It stays on this device for 7 days for offline searches.</string>
+    <string name="events_download_message">Download the phonebook for %1$s via CardDAV? It stays on this device for 7 days for offline searches. Cached data for other events stays on this device.</string>
 
     <!-- Options -->
     <string name="options_title">Options</string>
@@ -202,6 +204,10 @@
     <string name="options_language_en">English</string>
     <string name="options_language_de">Deutsch</string>
     <string name="options_language_nl">Nederlands</string>
+    <string name="options_sort_title">Default sort</string>
+    <string name="options_sort_extension">Extension number</string>
+    <string name="options_sort_name">Registered name</string>
+    <string name="options_sort_help">Applies to new searches, cached entries and favorites without a custom order. Tap a result heading to change the sort for that search.</string>
 
     <!-- Favorite groups -->
     <string name="group_all">All</string>
@@ -213,6 +219,9 @@
     <string name="group_save">Save</string>
     <string name="group_row_label">Group: %1$s</string>
     <string name="group_filter_empty">No favorites in this group yet.</string>
+    <string name="favorite_order_title">Move %1$s</string>
+    <string name="favorite_move_up">Move up</string>
+    <string name="favorite_move_down">Move down</string>
 
     <!-- My extensions -->
     <string name="my_title">My extensions</string>

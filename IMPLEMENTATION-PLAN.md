@@ -110,3 +110,11 @@ Use Kotlin, Compose Material 3, a ViewModel with StateFlow, Room, OkHttp and Jso
 - [x] Move full-phonebook status, **Refresh now**, daily refresh, sync status and **Clear cache** into Options. Tapping the navbar event name opens and switches events; Events is removed from the hamburger menu.
 - [x] Sort extensions naturally (1248, 2103, 13003, 13006) across search, cache tie-breaks and **My extensions**. Updated English, German, Dutch and UI design text for the new behavior.
 - [x] Verification: `testDebugUnitTest` (50 tests), `lintDebug` (0 errors, 17 version notices), `assembleDebug`, `assembleRelease` (v2-signed, 1.0.2 / versionCode 9) and `connectedDebugAndroidTest` (44 tests on API 35) passed. Focused tests cover the foreground timer, cancellation on background, failure throttling, network/WLAN gating, natural sorting, Options placement and legacy-job-free preference persistence.
+
+## 1.1.0 — Favorite ordering, default sort and stale events
+
+- [x] Add manual favorite ordering with long-press Move up / Move down, persisted with Room 5→6 migration and preserved across refresh, restart and Clear cache.
+- [x] Add Options default sort preference (extension number or registered name) for new searches, cached entries and unordered favorites, with localized labels and help.
+- [x] Discard cached event phonebook, pages and favorites when CardDAV no longer lists the current event, both on event-list load and when refresh reports EventMissing; different events remain strictly separated.
+- [x] Store downloaded phonebooks, cached pages, favorites, favorite order and groups per event with Room 6→7 migration. Switching to a cached event restores its book and favorites locally without a download prompt; switching away preserves the previous event. Stale-event cleanup removes only events no longer returned by GURU3.
+- [x] Verification: `testDebugUnitTest` (58 tests), `lintDebug` (0 errors, 17 version notices), `assembleDebug`, `assembleRelease` (v2-signed, 1.1.0 / versionCode 10) and `connectedDebugAndroidTest` (51 tests on API 35) passed. Coverage includes per-event book/page/favorite isolation and local switching, Room 5→6 and 6→7 migrations, favorite ordering, default sort, stale-event cleanup and natural extension/name ordering.

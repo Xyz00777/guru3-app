@@ -11,9 +11,13 @@ interface PageCache {
     suspend fun book(): Book?
     suspend fun saveBook(book: Book)
     suspend fun setFavoriteGroup(event: String, extension: String, group: String)
+    suspend fun moveFavorite(event: String, extension: String, targetExtension: String)
     fun close() {}
     suspend fun library(): Library
     suspend fun toggleFavorite(event: String, entry: Entry)
+    suspend fun cachedEvents(): Set<String>
+    suspend fun activateEvent(event: String): Boolean
+    suspend fun discardEvent(event: String): Boolean
     suspend fun read(key: SearchKey): PhonebookPage?
     /** Returns true when the previous event was replaced. */
     suspend fun save(page: PhonebookPage): Boolean
@@ -21,6 +25,7 @@ interface PageCache {
 }
 
 class EventChanged : IOException()
+class EventMissing : IOException()
 class NotSaved : IOException()
 class LoginRequired : IOException()
 class InconsistentBook : IOException()
@@ -86,7 +91,14 @@ class Directory(
         if (!downloading.tryLock()) throw SyncRunning()
         try {
             val (started, previous) = lock.withLock { generation to cache.book() }
-            val result = bookSync.sync(event, previous?.takeIf { it.event == event }, report)
+            val result = try {
+                bookSync.sync(event, previous?.takeIf { it.event == event }, report)
+            } catch (e: EventMissing) {
+                lock.withLock {
+                    if (generation == started && cache.discardEvent(event)) generation++
+                }
+                throw e
+            }
             if (result.event != event || result.entries.isEmpty()) throw InconsistentBook()
             lock.withLock {
                 currentCoroutineContext().ensureActive()
@@ -105,6 +117,26 @@ class Directory(
 
     suspend fun setFavoriteGroup(event: String, entry: Entry, group: String) = lock.withLock {
         cache.setFavoriteGroup(event, entry.extension, group)
+    }
+
+    suspend fun moveFavorite(event: String, extension: String, targetExtension: String) = lock.withLock {
+        cache.moveFavorite(event, extension, targetExtension)
+    }
+
+    suspend fun cachedEvents(): Set<String> = lock.withLock {
+        cache.cachedEvents()
+    }
+
+    suspend fun activateEvent(event: String): Boolean = lock.withLock {
+        val activated = cache.activateEvent(event)
+        if (activated) generation++
+        activated
+    }
+
+    suspend fun discardEvent(event: String): Boolean = lock.withLock {
+        val removed = cache.discardEvent(event)
+        if (removed) generation++
+        removed
     }
 
     // Automatic daily refreshes run only while the app is in the foreground.
@@ -135,7 +167,14 @@ class Directory(
                 // A manual download discovers the current event; automatic work
                 // stays bound to the exact event the user already downloaded.
                 val event = if (now == null) source.fetchDirectoryPage(1).event else previous!!.event
-                val result = sync.sync(event, previous?.takeIf { it.event == event }, report)
+                val result = try {
+                    sync.sync(event, previous?.takeIf { it.event == event }, report)
+                } catch (e: EventMissing) {
+                    lock.withLock {
+                        if (generation == started && cache.discardEvent(event)) generation++
+                    }
+                    throw e
+                }
                 if (result.event != event || result.entries.isEmpty()) throw InconsistentBook()
                 result
             }

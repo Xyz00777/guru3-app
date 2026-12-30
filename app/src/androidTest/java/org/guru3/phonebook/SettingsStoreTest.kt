@@ -10,7 +10,8 @@ class SettingsStoreTest {
         val prefs = context.getSharedPreferences("options", android.content.Context.MODE_PRIVATE)
         try {
             val store = SharedSettingsStore(context)
-            val wanted = AppSettings("nl", wifiOnly = true, NumberAction.SIP, favoriteGroups = true)
+            val wanted = AppSettings("nl", wifiOnly = true, NumberAction.SIP,
+                favoriteGroups = true, defaultSort = SortField.NAME)
             store.save(wanted)
             assertEquals(wanted, SharedSettingsStore(context).load())
             store.recordSync(1234, Code.NETWORK)

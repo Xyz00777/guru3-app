@@ -4,12 +4,14 @@ import android.content.Context
 import androidx.core.content.edit
 
 enum class NumberAction { DIAL, COPY, SIP }
+enum class SortField { EXTENSION, NAME }
 
 data class AppSettings(
     val language: String = "system",
     val wifiOnly: Boolean = false,
     val numberAction: NumberAction = NumberAction.DIAL,
-    val favoriteGroups: Boolean = false
+    val favoriteGroups: Boolean = false,
+    val defaultSort: SortField = SortField.EXTENSION
 )
 
 data class SyncStatus(
@@ -46,7 +48,10 @@ class SharedSettingsStore(context: Context) : SettingsStore {
         numberAction = runCatching {
             NumberAction.valueOf(prefs.getString("number_action", NumberAction.DIAL.name)!!)
         }.getOrDefault(NumberAction.DIAL),
-        favoriteGroups = prefs.getBoolean("favorite_groups", false)
+        favoriteGroups = prefs.getBoolean("favorite_groups", false),
+        defaultSort = runCatching {
+            SortField.valueOf(prefs.getString("default_sort", SortField.EXTENSION.name)!!)
+        }.getOrDefault(SortField.EXTENSION)
     )
 
     override fun save(settings: AppSettings) {
@@ -55,6 +60,7 @@ class SharedSettingsStore(context: Context) : SettingsStore {
             putBoolean("wifi_only", settings.wifiOnly)
             putString("number_action", settings.numberAction.name)
             putBoolean("favorite_groups", settings.favoriteGroups)
+            putString("default_sort", settings.defaultSort.name)
         }
     }
 

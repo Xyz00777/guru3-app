@@ -85,9 +85,9 @@
 
     <!-- Dialoge für Cache löschen, Hilfe und Impressum -->
     <string name="clear_cache_title">Cache löschen?</string>
-    <string name="clear_cache_message_public">Gespeicherte Suchseiten und das heruntergeladene Telefonbuch für die öffentliche Nutzung löschen? Favoriten bleiben erhalten.</string>
+    <string name="clear_cache_message_public">Alle gespeicherten Suchseiten und heruntergeladenen Telefonbücher für die öffentliche Nutzung löschen? Favoriten und ihre Reihenfolge bleiben erhalten.</string>
     <string name="clear_cache_daily_note">Die tägliche Aktualisierung wird ausgeschaltet.</string>
-    <string name="help_text">Gib 3 oder mehr Zeichen für die automatische Suche ein, oder tippe bei einem kürzeren Begriff auf Suchen.\n\nLösche die Suche, um Favoriten und gespeicherte Einträge zu durchsuchen. Ohne Download brauchen Offline-Suchen denselben Begriff, dieselbe Sortierung und dieselbe Seite. Lade das vollständige Telefonbuch herunter, um auf dem Gerät zu suchen. „Cache aktualisieren“ prüft nur die angezeigte Seite online.\n\n„Jetzt aktualisieren“ lädt das vollständige Telefonbuch neu. Öffentliche Kontakte werden in Stapeln über CardDAV geladen. Spätere Aktualisierungen holen nur Änderungen, wenn möglich.\n\nNach dem Herunterladen des öffentlichen Telefonbuchs kannst du in den Optionen die tägliche Aktualisierung einschalten. Solange die App geöffnet ist, aktualisiert sie etwa alle 24 Stunden, wenn eine Verbindung besteht, und speichert kein Login. In den Optionen siehst du auch die letzte erfolgreiche Aktualisierung und kannst gespeicherte Seiten und das heruntergeladene Telefonbuch löschen.\n\nTippe auf einen Stern, um einen Favoriten hinzuzufügen oder zu entfernen. Beim Löschen des Caches bleiben Favoriten erhalten. Beim Wechsel des Events werden sie entfernt.\n\nIn den Optionen kannst du außerdem die vollständige Synchronisierung auf WLAN beschränken, festlegen, was ein Tippen auf eine Durchwahl tut, Favoritengruppen einblenden und die Sprache ändern. Ein langes Drücken auf eine Durchwahl kopiert sie immer. Tippe oben auf den Eventnamen, um das Event zu wechseln und das Telefonbuch eines anderen Events herunterzuladen.\n\nMit der Anmeldung werden „Meine Durchwahlen“ verfügbar. Das öffentliche Telefonbuch, Favoriten, Downloads und gespeicherte Seiten bleiben während der Anmeldung verfügbar. Beim Abmelden endet nur die Kontositzung.</string>
+    <string name="help_text">Gib 3 oder mehr Zeichen für die automatische Suche ein, oder tippe bei einem kürzeren Begriff auf Suchen.\n\nLösche die Suche, um Favoriten und gespeicherte Einträge zu durchsuchen. Ohne Download brauchen Offline-Suchen denselben Begriff, dieselbe Sortierung und dieselbe Seite. Lade das vollständige Telefonbuch herunter, um auf dem Gerät zu suchen. „Cache aktualisieren“ prüft nur die angezeigte Seite online.\n\n„Jetzt aktualisieren“ lädt das vollständige Telefonbuch neu. Öffentliche Kontakte werden in Stapeln über CardDAV geladen. Spätere Aktualisierungen holen nur Änderungen, wenn möglich.\n\nNach dem Herunterladen des öffentlichen Telefonbuchs kannst du in den Optionen die tägliche Aktualisierung einschalten. Solange die App geöffnet ist, aktualisiert sie etwa alle 24 Stunden, wenn eine Verbindung besteht, und speichert kein Login. In den Optionen siehst du auch die letzte erfolgreiche Aktualisierung und kannst gespeicherte Seiten und das heruntergeladene Telefonbuch löschen.\n\nTippe auf einen Stern, um einen Favoriten hinzuzufügen oder zu entfernen. Halte eine Favoritenzeile lange gedrückt, um sie nach oben oder unten zu verschieben. Beim Löschen des Caches bleiben Favoriten und ihre Reihenfolge erhalten. Jedes Event behält seine eigenen Favoriten; wird ein Event entfernt, werden auch seine Favoriten gelöscht.\n\nIn den Optionen kannst du außerdem die vollständige Synchronisierung auf WLAN beschränken, festlegen, was ein Tippen auf eine Durchwahl tut, Favoritengruppen einblenden, die Standardsortierung nach Durchwahlnummer oder Name wählen und die Sprache ändern. Ein langes Drücken auf eine Durchwahl kopiert sie immer. Tippe oben auf den Eventnamen, um das Event zu wechseln. Jedes Event behält seine eigenen gespeicherten Seiten, sein heruntergeladenes Telefonbuch und seine Favoriten, sodass ein Wechsel zurück nichts erneut herunterlädt. Wird ein gespeichertes Event von GURU3 nicht mehr angeboten, werden seine gespeicherten Daten gelöscht.\n\nMit der Anmeldung werden „Meine Durchwahlen“ verfügbar. Das öffentliche Telefonbuch, Favoriten, Downloads und gespeicherte Seiten bleiben während der Anmeldung verfügbar. Beim Abmelden endet nur die Kontositzung.</string>
     <string name="impressum_text">Dies ist ein inoffizielles, unabhängiges Projekt. Es ist nicht mit EVENTPHONE oder GURU3 verbunden und wird von ihnen nicht unterstützt.\n\nOffizielle Websites:</string>
 
     <!-- Anmeldung und Sitzung -->
@@ -120,6 +120,7 @@
     <string name="extension_spoken">Durchwahl %1$s</string>
     <string name="favorite_add">%1$s zu Favoriten hinzufügen</string>
     <string name="favorite_remove">%1$s aus Favoriten entfernen</string>
+    <string name="favorite_move_action">Favorit %1$s verschieben</string>
 
     <!-- Tabelle, Sortierung und Blättern -->
     <string name="column_extension">Durchwahl</string>
@@ -170,6 +171,7 @@
     <string name="notice_download_changed">Das Telefonbuch hat sich während des Downloads geändert. Versuche es erneut.</string>
     <string name="notice_download_failed">Das Telefonbuch konnte nicht heruntergeladen werden. Versuche es erneut.</string>
     <string name="notice_download_storage">Das heruntergeladene Telefonbuch konnte auf diesem Gerät nicht gespeichert werden.</string>
+    <string name="notice_event_removed">Gespeicherte Daten gelöscht, weil %1$s nicht mehr verfügbar ist.</string>
     <string name="notice_my_load_failed">Deine Durchwahlen konnten nicht geladen werden.</string>
     <string name="notice_my_session_expired">Deine Sitzung ist abgelaufen. Melde dich erneut an.</string>
 
@@ -182,10 +184,10 @@
     <string name="events_current_marker">Aktuell</string>
     <string name="events_choose">Event %1$s auswählen</string>
     <string name="events_switch_title">Zu %1$s wechseln?</string>
-    <string name="events_switch_message">Beim Wechsel zu %1$s werden die gespeicherten Event-Seiten, das heruntergeladene Telefonbuch und die Favoriten ersetzt. Das Telefonbuch wird danach erneut über CardDAV heruntergeladen.</string>
+    <string name="events_switch_message">Zu %1$s wechseln und sein Telefonbuch über CardDAV herunterladen? Gespeicherte Seiten, Telefonbücher und Favoriten anderer Events bleiben auf diesem Gerät.</string>
     <string name="events_switch_confirm">Wechseln und herunterladen</string>
     <string name="events_download_title">Telefonbuch für %1$s herunterladen?</string>
-    <string name="events_download_message">Das Telefonbuch für %1$s über CardDAV herunterladen? Es bleibt 7 Tage lang für Offline-Suchen auf diesem Gerät.</string>
+    <string name="events_download_message">Das Telefonbuch für %1$s über CardDAV herunterladen? Es bleibt 7 Tage lang für Offline-Suchen auf diesem Gerät. Gespeicherte Daten anderer Events bleiben auf diesem Gerät.</string>
 
     <!-- Optionen -->
     <string name="options_title">Optionen</string>
@@ -202,6 +204,10 @@
     <string name="options_language_en">English</string>
     <string name="options_language_de">Deutsch</string>
     <string name="options_language_nl">Nederlands</string>
+    <string name="options_sort_title">Standardsortierung</string>
+    <string name="options_sort_extension">Durchwahlnummer</string>
+    <string name="options_sort_name">Name</string>
+    <string name="options_sort_help">Gilt für neue Suchen, gespeicherte Einträge und Favoriten ohne eigene Reihenfolge. Tippe in den Suchergebnissen auf eine Spaltenüberschrift, um die Sortierung für diese Suche zu ändern.</string>
 
     <!-- Favoritengruppen -->
     <string name="group_all">Alle</string>
@@ -213,6 +219,9 @@
     <string name="group_save">Speichern</string>
     <string name="group_row_label">Gruppe: %1$s</string>
     <string name="group_filter_empty">Noch keine Favoriten in dieser Gruppe.</string>
+    <string name="favorite_order_title">%1$s verschieben</string>
+    <string name="favorite_move_up">Nach oben</string>
+    <string name="favorite_move_down">Nach unten</string>
 
     <!-- Meine Durchwahlen -->
     <string name="my_title">Meine Durchwahlen</string>

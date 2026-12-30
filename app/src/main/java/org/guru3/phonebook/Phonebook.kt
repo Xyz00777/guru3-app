@@ -19,7 +19,8 @@ data class Library(
     val entries: List<Entry> = emptyList(),
     val favorites: List<Entry> = emptyList(),
     val bookSavedAt: Long? = null, val bookCount: Int = 0,
-    val favoriteGroups: List<FavoriteGroup> = emptyList()
+    val favoriteGroups: List<FavoriteGroup> = emptyList(),
+    val favoritesCustomOrder: Boolean = false
 )
 data class PhonebookPage(
     val key: SearchKey, val entries: List<Entry>, val total: Int,
@@ -35,7 +36,7 @@ data class SearchUiState(
     val settings: AppSettings = AppSettings(), val unmetered: Boolean = false,
     val sync: SyncStatus = SyncStatus(),
     val events: List<String> = emptyList(), val eventsBusy: Boolean = false,
-    val eventsFailed: Boolean = false,
+    val eventsFailed: Boolean = false, val cachedEvents: Set<String> = emptySet(),
     val myExtensions: List<OwnExtension>? = null, val myBusy: Boolean = false,
     val myError: String? = null
 )
@@ -47,6 +48,7 @@ sealed interface Action {
     data object DownloadBook : Action
     data object RefreshBook : Action
     data class DownloadEvent(val event: String) : Action
+    data class SwitchEvent(val event: String) : Action
     data object LoadEvents : Action
     data object ShowMyExtensions : Action
     data object HideMyExtensions : Action
@@ -55,6 +57,8 @@ sealed interface Action {
     data class SetFavoriteGroups(val enabled: Boolean) : Action
     data class SetLanguage(val language: String) : Action
     data class SetFavoriteGroup(val event: String, val entry: Entry, val group: String) : Action
+    data class MoveFavorite(val event: String, val extension: String, val targetExtension: String) : Action
+    data class SetDefaultSort(val sort: SortField) : Action
     data class SetDailyRefresh(val enabled: Boolean) : Action
     data object CancelDownload : Action
     data object DismissNotice : Action
@@ -179,6 +183,15 @@ class PhonebookViewModel(
                 when (e) {
                     is SyncRunning -> error = null
                     is LoginRequired -> error = Code.AUTH
+                    is EventMissing -> {
+                        error = Code.EVENT
+                        val library = directory.library()
+                        if (library.bookSavedAt == null && dailyPreference?.enabled == true)
+                            dailyPreference.setEnabled(false)
+                        current.value = current.value.copy(library = library,
+                            dailyRefresh = dailyPreference?.enabled == true,
+                            sync = settingsStore.sync())
+                    }
                     is InconsistentBook, is EventChanged -> error = Code.EVENT
                     is IOException -> error = Code.NETWORK
                     is android.database.SQLException -> error = Code.STORAGE
@@ -191,6 +204,11 @@ class PhonebookViewModel(
                 when (e) {
                     is SyncRunning -> UiNotice(Code.ALREADY_SYNCING)
                     is LoginRequired -> UiNotice(Code.LOGIN_FOR_DOWNLOAD)
+                    is EventMissing ->
+                        if (screen.library.event.isNotBlank() &&
+                            current.value.library.event != screen.library.event)
+                            UiNotice(Code.EVENT_REMOVED, screen.library.event)
+                        else UiNotice(Code.DOWNLOAD_CHANGED)
                     is InconsistentBook, is EventChanged -> UiNotice(Code.DOWNLOAD_CHANGED)
                     is android.database.SQLException -> UiNotice(Code.DOWNLOAD_STORAGE)
                     else -> UiNotice(Code.DOWNLOAD_FAILED)
@@ -247,9 +265,58 @@ class PhonebookViewModel(
         viewModelScope.launch {
             try {
                 val list = directory.events()
-                current.value = current.value.copy(events = list, eventsBusy = false, eventsFailed = false)
+                val available = list.toSet()
+                val screen = current.value
+                val active = directory.library().event
+                val candidates = (directory.cachedEvents() +
+                    listOfNotNull(active.takeIf { it.isNotBlank() })).toSet()
+                val removed = candidates.filter { it !in available }
+                    .filter { directory.discardEvent(it) }
+                val activeRemoved = active.isNotBlank() && active in removed
+                val library = directory.library()
+                if (activeRemoved) {
+                    work?.cancel()
+                    failedKey = null
+                    if (dailyPreference?.enabled == true && library.bookSavedAt == null)
+                        dailyPreference.setEnabled(false)
+                    current.value = screen.copy(
+                        query = "", page = null, busy = null, error = null,
+                        library = library, sync = settingsStore.sync(),
+                        dailyRefresh = dailyPreference?.enabled == true && library.bookSavedAt != null,
+                        events = list, cachedEvents = directory.cachedEvents(),
+                        eventsBusy = false, eventsFailed = false,
+                        notice = UiNotice(Code.EVENT_REMOVED, active))
+                    checkDailyRefresh()
+                } else {
+                    current.value = screen.copy(
+                        library = library, sync = settingsStore.sync(),
+                        dailyRefresh = dailyPreference?.enabled == true && library.bookSavedAt != null,
+                        events = list, cachedEvents = directory.cachedEvents(),
+                        eventsBusy = false, eventsFailed = false,
+                        notice = removed.firstOrNull()?.let { UiNotice(Code.EVENT_REMOVED, it) } ?: screen.notice)
+                }
             } catch (_: IOException) {
                 current.value = current.value.copy(eventsBusy = false, eventsFailed = true)
+            } catch (_: android.database.SQLException) {
+                current.value = current.value.copy(eventsBusy = false, eventsFailed = true)
+            }
+        }
+    }
+
+    private fun switchEvent(event: String) {
+        val screen = current.value
+        if (event.isBlank() || event == screen.library.event || screen.download != null) return
+        viewModelScope.launch {
+            work?.cancel()
+            failedKey = null
+            if (directory.activateEvent(event)) {
+                val library = directory.library()
+                current.value = current.value.copy(
+                    query = "", page = null, busy = null, error = null, notice = null,
+                    library = library, sync = settingsStore.sync(),
+                    dailyRefresh = dailyPreference?.enabled == true && library.bookSavedAt != null,
+                    cachedEvents = directory.cachedEvents())
+                checkDailyRefresh()
             }
         }
     }
@@ -293,7 +360,8 @@ class PhonebookViewModel(
                 if (library.bookSavedAt == null && dailyPreference?.enabled == true)
                     dailyPreference.setEnabled(false)
                 current.value = current.value.copy(library = library,
-                    dailyRefresh = dailyPreference?.enabled == true,
+                    cachedEvents = directory.cachedEvents(),
+                    dailyRefresh = dailyPreference?.enabled == true && library.bookSavedAt != null,
                     sync = settingsStore.sync())
                 checkDailyRefresh()
             } catch (_: android.database.SQLException) {
@@ -312,6 +380,7 @@ class PhonebookViewModel(
             Action.DownloadBook -> download()
             Action.RefreshBook -> download(screen.library.event.takeIf { it.isNotBlank() })
             is Action.DownloadEvent -> download(action.event)
+            is Action.SwitchEvent -> switchEvent(action.event)
             Action.LoadEvents -> loadEvents()
             Action.ShowMyExtensions -> showMyExtensions()
             Action.HideMyExtensions -> {
@@ -332,6 +401,11 @@ class PhonebookViewModel(
                 settingsStore.save(settings)
                 current.value = screen.copy(settings = settings)
             }
+            is Action.SetDefaultSort -> {
+                val settings = screen.settings.copy(defaultSort = action.sort)
+                settingsStore.save(settings)
+                current.value = screen.copy(settings = settings)
+            }
             is Action.SetFavoriteGroups -> {
                 val settings = screen.settings.copy(favoriteGroups = action.enabled)
                 settingsStore.save(settings)
@@ -345,6 +419,9 @@ class PhonebookViewModel(
             }
             is Action.SetFavoriteGroup -> updateLibrary {
                 setFavoriteGroup(action.event, action.entry, action.group)
+            }
+            is Action.MoveFavorite -> updateLibrary {
+                moveFavorite(action.event, action.extension, action.targetExtension)
             }
             is Action.SetDailyRefresh -> {
                 if (dailyPreference == null || (action.enabled && screen.library.bookSavedAt == null)) return
@@ -366,7 +443,7 @@ class PhonebookViewModel(
                 current.value = screen.copy(query = action.query, page = null, error = null, busy = null, notice = null)
                 val term = action.query.trim()
                 if (term.isEmpty()) loadLibrary()
-                if (term.length >= 3) load(SearchKey(term), debounce = true)
+                if (term.length >= 3) load(SearchKey(term, defaultOrder(screen.settings)), debounce = true)
             }
             is Action.ToggleFavorite -> updateLibrary {
                 toggleFavorite(action.event, action.entry)
@@ -386,7 +463,8 @@ class PhonebookViewModel(
             else -> {
                 if (screen.busy != null) return
                 when (action) {
-                    Action.Submit -> if (screen.query.isNotBlank()) load(SearchKey(screen.query.trim()))
+                    Action.Submit -> if (screen.query.isNotBlank())
+                        load(SearchKey(screen.query.trim(), defaultOrder(screen.settings)))
                     Action.Refresh -> page?.let { load(it.key, refresh = true) }
                     Action.Retry -> failedKey?.let { load(it, refresh = it == page?.key) }
                     is Action.Go -> if (page != null && action.page in 1..page.pages)
@@ -426,6 +504,7 @@ class PhonebookViewModel(
         current.value = screen.copy(download = DownloadProgress())
         downloadJob = viewModelScope.launch {
             var finished = false
+            var removedEvent: String? = null
             try {
                 val refreshed = directory.refreshIfDue(now, screen.sync.lastAttempt) { progress ->
                     current.value = current.value.copy(download = progress)
@@ -440,6 +519,10 @@ class PhonebookViewModel(
                 val code = when (e) {
                     is InconsistentBook -> Code.LAYOUT
                     is LoginRequired -> Code.AUTH
+                    is EventMissing -> {
+                        removedEvent = screen.library.event.takeIf { it.isNotBlank() }
+                        Code.EVENT
+                    }
                     is EventChanged -> Code.EVENT
                     is IOException -> Code.NETWORK
                     is android.database.SQLException -> Code.STORAGE
@@ -452,14 +535,21 @@ class PhonebookViewModel(
                     dailyRefreshing = false
                     downloadJob = null
                     val library = try { directory.library() } catch (_: Exception) { current.value.library }
+                    if (library.bookSavedAt == null && dailyPreference?.enabled == true)
+                        dailyPreference.setEnabled(false)
                     current.value = current.value.copy(
                         download = null, library = library, sync = settingsStore.sync(),
-                        dailyRefresh = dailyPreference?.enabled == true)
+                        dailyRefresh = dailyPreference?.enabled == true,
+                        notice = if (removedEvent != null && library.event.isBlank())
+                            UiNotice(Code.EVENT_REMOVED, removedEvent) else current.value.notice)
                 }
             }
             if (finished && foreground) checkDailyRefresh()
         }
     }
+
+    private fun defaultOrder(settings: AppSettings): String =
+        if (settings.defaultSort == SortField.NAME) "name" else "extension"
 
     private fun load(key: SearchKey, debounce: Boolean = false, refresh: Boolean = false) {
         work?.cancel()

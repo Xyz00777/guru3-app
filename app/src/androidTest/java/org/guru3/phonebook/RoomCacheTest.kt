@@ -35,7 +35,8 @@ class RoomCacheTest {
     fun open() {
         db = Room.databaseBuilder(context, CacheDatabase::class.java, filename)
             .addMigrations(CacheDatabase.MIGRATION_1_2, CacheDatabase.MIGRATION_2_3,
-                CacheDatabase.MIGRATION_3_4, CacheDatabase.MIGRATION_4_5)
+                CacheDatabase.MIGRATION_3_4, CacheDatabase.MIGRATION_4_5,
+                CacheDatabase.MIGRATION_5_6, CacheDatabase.MIGRATION_6_7)
             .build()
         cache = RoomCache(db) { now }
     }
@@ -64,7 +65,7 @@ class RoomCacheTest {
     }
 
     @Test
-    fun rolloverEvictsEveryOldPageAndClearRetainsEvent() = runBlocking {
+    fun eventPagesAreScopedAndClearRetainsEvent() = runBlocking {
         val other = first.copy(key = SearchKey("009"))
         val next = first.copy(event = "Summer", entries = first.entries.reversed())
         cache.save(first)
@@ -74,44 +75,117 @@ class RoomCacheTest {
         assertTrue(cache.save(next))
         assertNull(cache.read(other.key))
         assertEquals(next, cache.read(first.key))
+        assertTrue(cache.activateEvent(first.event))
+        assertEquals(first, cache.read(first.key))
+        assertEquals(other, cache.read(other.key))
+        assertTrue(cache.activateEvent(next.event))
         cache.clear()
         assertNull(cache.read(first.key))
         assertTrue(cache.save(first))
     }
 
     private fun reopenFrom(oldVersion: Int) {
-        // Restore the earlier layout by removing only the tables added since then.
-        db.openHelper.writableDatabase.apply {
-            if (oldVersion < 4) execSQL("DROP TABLE BookTag")
-            if (oldVersion < 3) {
-                execSQL("DROP TABLE BookEntry")
-                execSQL("DROP TABLE CachedBook")
+        val sql = db.openHelper.writableDatabase
+        sql.execSQL("PRAGMA foreign_keys=OFF")
+        val active = "COALESCE((SELECT name FROM CacheEvent WHERE id = 1), '')"
+        if (oldVersion < 7) {
+            sql.execSQL("""
+                CREATE TABLE CachedPage_old (
+                    term TEXT NOT NULL, sort TEXT NOT NULL, number INTEGER NOT NULL,
+                    total INTEGER NOT NULL, pages INTEGER NOT NULL, savedAt INTEGER NOT NULL,
+                    accessed INTEGER NOT NULL, id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL
+                )
+            """)
+            sql.execSQL("""
+                INSERT INTO CachedPage_old (term, sort, number, total, pages, savedAt, accessed, id)
+                SELECT term, sort, number, total, pages, savedAt, accessed, id FROM CachedPage
+            """)
+            sql.execSQL("DROP TABLE CachedPage")
+            sql.execSQL("ALTER TABLE CachedPage_old RENAME TO CachedPage")
+            sql.execSQL("CREATE UNIQUE INDEX index_CachedPage_term_sort_number ON CachedPage(term, sort, number)")
+
+            if (oldVersion == 1) {
+                sql.execSQL("DROP TABLE Favorite")
+            } else {
+                val groupDef = if (oldVersion >= 5) ", groupName TEXT NOT NULL DEFAULT ''" else ""
+                val posDef = if (oldVersion >= 6) ", position INTEGER" else ""
+                val extraDefs = groupDef + posDef
+                val groupCol = if (oldVersion >= 5) ", groupName" else ""
+                val posCol = if (oldVersion >= 6) ", position" else ""
+                val extraCols = groupCol + posCol
+                sql.execSQL("""
+                    CREATE TABLE Favorite_old (
+                        extension TEXT NOT NULL PRIMARY KEY,
+                        name TEXT NOT NULL,
+                        type TEXT NOT NULL,
+                        location TEXT NOT NULL,
+                        savedAt INTEGER NOT NULL$extraDefs
+                    )
+                """)
+                sql.execSQL("""
+                    INSERT INTO Favorite_old (extension, name, type, location, savedAt$extraCols)
+                    SELECT extension, name, type, location, savedAt$extraCols
+                    FROM Favorite WHERE event = $active
+                """)
+                sql.execSQL("DROP TABLE Favorite")
+                sql.execSQL("ALTER TABLE Favorite_old RENAME TO Favorite")
             }
-            if (oldVersion < 5) {
-                if (oldVersion == 1) {
-                    execSQL("DROP TABLE Favorite")
+
+            if (oldVersion < 3) {
+                sql.execSQL("DROP TABLE BookTag")
+                sql.execSQL("DROP TABLE BookEntry")
+                sql.execSQL("DROP TABLE CachedBook")
+            } else {
+                sql.execSQL("""
+                    CREATE TABLE CachedBook_old (
+                        id INTEGER NOT NULL PRIMARY KEY,
+                        savedAt INTEGER NOT NULL
+                    )
+                """)
+                sql.execSQL("""
+                    INSERT INTO CachedBook_old (id, savedAt)
+                    SELECT 1, savedAt FROM CachedBook WHERE event = $active
+                """)
+                sql.execSQL("DROP TABLE CachedBook")
+                sql.execSQL("ALTER TABLE CachedBook_old RENAME TO CachedBook")
+
+                sql.execSQL("""
+                    CREATE TABLE BookEntry_old (
+                        position INTEGER NOT NULL PRIMARY KEY,
+                        extension TEXT NOT NULL,
+                        name TEXT NOT NULL,
+                        type TEXT NOT NULL,
+                        location TEXT NOT NULL
+                    )
+                """)
+                sql.execSQL("""
+                    INSERT INTO BookEntry_old (position, extension, name, type, location)
+                    SELECT position, extension, name, type, location
+                    FROM BookEntry WHERE event = $active
+                """)
+                sql.execSQL("DROP TABLE BookEntry")
+                sql.execSQL("ALTER TABLE BookEntry_old RENAME TO BookEntry")
+
+                if (oldVersion < 4) {
+                    sql.execSQL("DROP TABLE BookTag")
                 } else {
-                    // Favorite gained groupName in v5; recreate the exact older layout.
-                    execSQL("""
-                        CREATE TABLE Favorite_old (
+                    sql.execSQL("""
+                        CREATE TABLE BookTag_old (
                             extension TEXT NOT NULL PRIMARY KEY,
-                            name TEXT NOT NULL,
-                            type TEXT NOT NULL,
-                            location TEXT NOT NULL,
-                            savedAt INTEGER NOT NULL
+                            etag TEXT NOT NULL
                         )
                     """)
-                    execSQL("""
-                        INSERT INTO Favorite_old (extension, name, type, location, savedAt)
-                        SELECT extension, name, type, location, savedAt FROM Favorite
+                    sql.execSQL("""
+                        INSERT INTO BookTag_old (extension, etag)
+                        SELECT extension, etag FROM BookTag WHERE event = $active
                     """)
-                    execSQL("DROP TABLE Favorite")
-                    execSQL("ALTER TABLE Favorite_old RENAME TO Favorite")
+                    sql.execSQL("DROP TABLE BookTag")
+                    sql.execSQL("ALTER TABLE BookTag_old RENAME TO BookTag")
                 }
             }
-            execSQL("DROP TABLE room_master_table")
-            version = oldVersion
         }
+        sql.execSQL("DROP TABLE room_master_table")
+        sql.version = oldVersion
         db.close()
         open()
     }
@@ -167,7 +241,7 @@ class RoomCacheTest {
         assertEquals(book, cache.book())
         cache.saveBook(tagged)
         cache.clear()
-        assertTrue(db.cacheDao().bookTags().isEmpty())
+        assertTrue(db.cacheDao().bookTags(book.event).isEmpty())
     }
 
     @Test
@@ -224,24 +298,32 @@ class RoomCacheTest {
         now++
         assertEquals(Library(book.event, newer.entries, book.entries.take(1)), cache.library())
         assertNull(cache.book())
-        assertTrue(db.cacheDao().bookTags().isEmpty())
+        assertTrue(db.cacheDao().bookTags(book.event).isEmpty())
         assertTrue(cache.save(first.copy(event = "Summer", savedAt = now)))
         assertTrue(cache.library().favorites.isEmpty())
+        assertTrue(cache.activateEvent(book.event))
+        assertEquals(book.entries.take(1), cache.library().favorites)
     }
 
     @Test
-    fun eventChangesThroughBookOrPageDiscardPreviousSnapshotsAndFavorites() = runBlocking {
+    fun eventChangesKeepEachEventsBookPagesAndFavoritesSeparate() = runBlocking {
+        cache.saveBook(tagged)
         cache.save(first)
-        cache.toggleFavorite(first.event, first.entries.first())
+        cache.toggleFavorite(book.event, book.entries.first())
+        cache.save(first.copy(event = "Summer", savedAt = ++now))
+        cache.toggleFavorite("Summer", first.entries.first())
         val next = tagged.copy(event = "Summer")
         cache.saveBook(next)
-        assertNull(cache.read(first.key))
-        assertTrue(cache.library().favorites.isEmpty())
-        cache.toggleFavorite(next.event, next.entries.first())
-        assertTrue(cache.save(first))
-        assertNull(cache.book())
-        assertTrue(db.cacheDao().bookTags().isEmpty())
-        assertTrue(cache.library().favorites.isEmpty())
+        assertEquals(next, cache.book())
+        assertEquals(listOf(first.entries.first()), cache.library().favorites)
+        assertTrue(cache.activateEvent(book.event))
+        assertEquals(tagged, cache.book())
+        assertEquals(listOf(book.entries.first()), cache.library().favorites)
+        assertEquals(first, cache.read(first.key))
+        assertTrue(cache.activateEvent("Summer"))
+        assertEquals(next, cache.book())
+        assertEquals(listOf(first.entries.first()), cache.library().favorites)
+        assertEquals(setOf(book.event, "Summer"), cache.cachedEvents())
     }
 
     @Test
@@ -286,6 +368,10 @@ class RoomCacheTest {
         assertTrue(cache.save(first.copy(event = "Summer")))
         cache.toggleFavorite(first.event, first.entries.first())
         assertEquals(Library("Summer", first.entries.reversed()), cache.library())
+        cache.toggleFavorite("Summer", first.entries.first())
+        assertEquals(listOf(first.entries.first()), cache.library().favorites)
+        assertTrue(cache.activateEvent(first.event))
+        assertEquals(listOf(first.entries.first()), cache.library().favorites)
     }
 
     @Test
@@ -425,7 +511,80 @@ class RoomCacheTest {
     }
 
     @Test
-    fun eventChangeDiscardsGroupsAndToggleReaddDefaultsEmpty() = runBlocking {
+    fun favoritesCanBeReorderedAndUpdatePersists() = runBlocking {
+        cache.saveBook(book)
+        val (zoe, ada) = book.entries
+        cache.toggleFavorite(book.event, zoe)
+        cache.toggleFavorite(book.event, ada)
+        assertEquals(listOf(ada, zoe), cache.library().favorites)
+        assertFalse(cache.library().favoritesCustomOrder)
+
+        cache.moveFavorite(book.event, zoe.extension, ada.extension)
+        assertEquals(listOf(zoe, ada), cache.library().favorites)
+        assertTrue(cache.library().favoritesCustomOrder)
+        db.close()
+        open()
+        assertEquals(listOf(zoe, ada), cache.library().favorites)
+        assertTrue(cache.library().favoritesCustomOrder)
+
+        val added = Entry("002", "Added", "SIP", "")
+        cache.toggleFavorite(book.event, added)
+        assertEquals(listOf(zoe, ada, added), cache.library().favorites)
+        cache.moveFavorite(book.event, added.extension, zoe.extension)
+        assertEquals(listOf(added, zoe, ada), cache.library().favorites)
+    }
+
+    @Test
+    fun missingEventDiscardClearsCurrentPagesBookAndFavoritesOnly() = runBlocking {
+        cache.save(first)
+        cache.saveBook(book)
+        cache.toggleFavorite(book.event, book.entries.first())
+        assertFalse(cache.discardEvent("Other"))
+        assertEquals(book, cache.book())
+        assertTrue(cache.discardEvent(book.event))
+        assertEquals(Library(), cache.library())
+        assertNull(cache.book())
+        assertNull(cache.read(first.key))
+        assertTrue(db.cacheDao().favorites(book.event).isEmpty())
+        assertTrue(db.cacheDao().bookTags(book.event).isEmpty())
+        assertFalse(cache.discardEvent(book.event))
+        assertFalse(cache.save(first.copy(event = "Summer", savedAt = ++now)))
+        assertEquals("Summer", cache.library().event)
+    }
+
+    @Test
+    fun migrationFromFivePreservesFavoritesAndAllowsReorder() = runBlocking {
+        cache.save(first)
+        val (zoe, ada) = first.entries
+        first.entries.forEach { cache.toggleFavorite(first.event, it) }
+        cache.setFavoriteGroup(first.event, zoe.extension, "Work")
+        reopenFrom(5)
+        assertEquals(listOf(ada, zoe), cache.library().favorites)
+        assertFalse(cache.library().favoritesCustomOrder)
+        assertEquals(listOf(FavoriteGroup("Work", listOf(zoe))),
+            cache.library().favoriteGroups)
+        cache.moveFavorite(first.event, zoe.extension, ada.extension)
+        assertEquals(listOf(zoe, ada), cache.library().favorites)
+        assertTrue(cache.library().favoritesCustomOrder)
+    }
+
+    @Test
+    fun migrationFromSixPreservesActiveEventBookPagesFavoritesAndTags() = runBlocking {
+        cache.saveBook(tagged)
+        cache.save(first)
+        cache.toggleFavorite(book.event, book.entries.first())
+        cache.setFavoriteGroup(book.event, book.entries.first().extension, "Work")
+        reopenFrom(6)
+        assertEquals(tagged, cache.book())
+        assertEquals(first, cache.read(first.key))
+        assertEquals(listOf(book.entries.first()), cache.library().favorites)
+        assertEquals(listOf(FavoriteGroup("Work", book.entries.take(1))),
+            cache.library().favoriteGroups)
+        assertEquals(setOf(book.event), cache.cachedEvents())
+    }
+
+    @Test
+    fun eventChangesKeepGroupsSeparateAndToggleReaddDefaultsEmpty() = runBlocking {
         cache.save(first)
         val (zoe, ada) = first.entries
         first.entries.forEach { cache.toggleFavorite(first.event, it) }
@@ -440,5 +599,8 @@ class RoomCacheTest {
         cache.toggleFavorite("Summer", zoe)
         cache.toggleFavorite("Summer", zoe)
         assertEquals(emptyList<FavoriteGroup>(), cache.library().favoriteGroups)
+        assertTrue(cache.activateEvent(first.event))
+        assertEquals(listOf(FavoriteGroup("Work", listOf(zoe))), cache.library().favoriteGroups)
+        assertEquals(listOf(ada, zoe), cache.library().favorites)
     }
 }

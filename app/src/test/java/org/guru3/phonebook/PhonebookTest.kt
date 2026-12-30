@@ -155,6 +155,19 @@ class PhonebookTest {
         assertEquals(listOf(page.entries.first()), model.state.value.library.favorites)
     }
 
+    @Test fun defaultSortControlsInitialSearchOrder() = runTest {
+        model.handle(Action.SetDefaultSort(SortField.NAME))
+        assertEquals(SortField.NAME, model.state.value.settings.defaultSort)
+        model.handle(Action.Edit("desk"))
+        advanceTimeBy(550)
+        advanceUntilIdle()
+        assertEquals(1, requests.size)
+        assertEquals("name", requests.single().order)
+        model.handle(Action.Sort("-extension"))
+        advanceUntilIdle()
+        assertEquals("-extension", requests.last().order)
+    }
+
     @Test fun clearCancelsPendingResult() = runTest {
         model.handle(Action.Edit("desk"))
         advanceTimeBy(550)
@@ -167,49 +180,100 @@ class PhonebookTest {
 }
 
 class FakeCache : PageCache {
-    private var snapshot: Book? = null
-    override suspend fun book() = snapshot
-    override suspend fun saveBook(book: Book) {
-        if (event.isNotEmpty() && event != book.event) {
-            pages.clear()
-            favorites.clear()
-            groups.clear()
-        }
-        event = book.event
-        snapshot = book
-    }
-    private val groups = mutableMapOf<String, String>()
-    override suspend fun setFavoriteGroup(event: String, extension: String, group: String) {
-        if (event == this.event && extension in favorites) {
-            val name = group.trim().take(40)
-            if (name.isEmpty()) groups.remove(extension) else groups[extension] = name
-        }
-    }
-    private val pages = mutableMapOf<SearchKey, PhonebookPage>()
-    private val favorites = mutableMapOf<String, Entry>()
+    private data class EventData(
+        var snapshot: Book? = null,
+        val pages: MutableMap<SearchKey, PhonebookPage> = mutableMapOf(),
+        val favorites: MutableMap<String, Entry> = mutableMapOf(),
+        val groups: MutableMap<String, String> = mutableMapOf(),
+        val favoritePositions: MutableMap<String, Int> = mutableMapOf()
+    )
+    private val events = mutableMapOf<String, EventData>()
     private var event = ""
-    override suspend fun library() = Library(event, snapshot?.entries ?: pages.values.flatMap { it.entries }
-        .distinctBy { it.extension }, favorites.values.toList(), snapshot?.savedAt, snapshot?.entries?.size ?: 0,
-        groups.entries.groupBy({ it.value }, { favorites.getValue(it.key) })
-            .map { FavoriteGroup(it.key, it.value.sortedBy { e -> e.name }) }.sortedBy { it.name })
-    override suspend fun toggleFavorite(event: String, entry: Entry) {
-        if (event == this.event && favorites.remove(entry.extension) == null)
-            favorites[entry.extension] = entry
+    private fun data(name: String = event): EventData = events.getOrPut(name) { EventData() }
+    private fun resetFavorites(data: EventData) {
+        data.favorites.clear()
+        data.groups.clear()
+        data.favoritePositions.clear()
     }
-    override suspend fun read(key: SearchKey) = pages[key]
+    override suspend fun book() = if (event.isEmpty()) null else data().snapshot
+    override suspend fun saveBook(book: Book) {
+        selectEvent(book.event)
+        val data = data(book.event)
+        data.snapshot = book
+    }
+    private fun selectEvent(name: String): Boolean {
+        val changed = event.isNotEmpty() && event != name
+        event = name
+        return changed
+    }
+    override suspend fun setFavoriteGroup(event: String, extension: String, group: String) {
+        if (event != this.event) return
+        val data = data()
+        if (extension !in data.favorites) return
+        val name = group.trim().take(40)
+        if (name.isEmpty()) data.groups.remove(extension) else data.groups[extension] = name
+    }
+    private fun orderedFavorites(data: EventData): List<Entry> =
+        if (data.favorites.isNotEmpty() && data.favorites.keys.all { it in data.favoritePositions })
+            data.favorites.keys.sortedBy { data.favoritePositions.getValue(it) }.map { data.favorites.getValue(it) }
+        else data.favorites.values.sortedWith(compareByName)
+    override suspend fun library(): Library {
+        val data = if (event.isEmpty()) null else data(event)
+        if (data == null) return Library()
+        val ordered = orderedFavorites(data)
+        return Library(event, data.snapshot?.entries ?: data.pages.values.flatMap { it.entries }
+            .distinctBy { it.extension }, ordered, data.snapshot?.savedAt, data.snapshot?.entries?.size ?: 0,
+            data.groups.entries.groupBy({ it.value }, { data.favorites.getValue(it.key) })
+                .map { (name, entries) ->
+                    FavoriteGroup(name, ordered.filter { it.extension in entries.map { e -> e.extension } })
+                }.sortedBy { it.name },
+            favoritesCustomOrder = data.favorites.isNotEmpty() &&
+                data.favorites.keys.all { it in data.favoritePositions })
+    }
+    override suspend fun toggleFavorite(event: String, entry: Entry) {
+        if (event != this.event) return
+        val data = data()
+        if (data.favorites.remove(entry.extension) != null) {
+            data.favoritePositions.remove(entry.extension)
+        } else {
+            val custom = data.favorites.isNotEmpty() && data.favorites.keys.all { it in data.favoritePositions }
+            data.favorites[entry.extension] = entry
+            if (custom) data.favoritePositions[entry.extension] =
+                (data.favoritePositions.values.maxOrNull() ?: -1) + 1
+        }
+    }
+    override suspend fun moveFavorite(event: String, extension: String, targetExtension: String) {
+        if (event != this.event) return
+        val data = data()
+        val ordered = orderedFavorites(data).map { it.extension }.toMutableList()
+        val from = ordered.indexOf(extension)
+        val to = ordered.indexOf(targetExtension)
+        if (from < 0 || to < 0 || from == to) return
+        val moved = ordered.removeAt(from)
+        ordered.add(to, moved)
+        ordered.forEachIndexed { index, ext -> data.favoritePositions[ext] = index }
+    }
+    override suspend fun cachedEvents(): Set<String> = events.filterValues {
+        it.snapshot != null || it.pages.isNotEmpty() || it.favorites.isNotEmpty()
+    }.keys
+    override suspend fun activateEvent(event: String): Boolean {
+        if (event !in cachedEvents()) return false
+        this.event = event
+        return true
+    }
+    override suspend fun discardEvent(event: String): Boolean {
+        if (event !in cachedEvents() && this.event != event) return false
+        events.remove(event)
+        if (this.event == event) this.event = ""
+        return true
+    }
+    override suspend fun read(key: SearchKey) = if (event.isEmpty()) null else data().pages[key]
     override suspend fun clear() {
-        pages.clear()
-        snapshot = null
+        events.values.forEach { it.pages.clear(); it.snapshot = null }
     }
     override suspend fun save(page: PhonebookPage): Boolean {
-        val changed = event.isNotEmpty() && event != page.event
-        if (changed) {
-            clear()
-            favorites.clear()
-            groups.clear()
-        }
-        event = page.event
-        pages[page.key] = page
+        val changed = selectEvent(page.event)
+        data().pages[page.key] = page
         return changed
     }
 }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
@@ -36,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -142,19 +144,43 @@ private fun PhonebookContent(state: SearchUiState, onAction: (Action) -> Unit) {
             if (event == library.event) library.favorites.mapTo(mutableSetOf()) { it.extension }
             else emptySet<String>()
         }
-        val cached = remember(library.entries, favorites) {
-            library.entries.filterNot { it.extension in favorites }
+        val cached = remember(library.entries, favorites, state.settings.defaultSort) {
+            sortEntries(library.entries.filterNot { it.extension in favorites },
+                state.settings.defaultSort)
         }
         var groupFilter by remember(library.event) { mutableStateOf<String?>(null) }
         val groupNames = remember(library.favoriteGroups) { library.favoriteGroups.map { it.name } }
         val activeGroup = groupFilter?.takeIf { it.isEmpty() || it in groupNames }
-        val shownFavorites = remember(library.favorites, library.favoriteGroups, activeGroup, state.settings.favoriteGroups) {
-            if (!state.settings.favoriteGroups || activeGroup == null) library.favorites
+        val shownFavorites = remember(library.favorites, library.favoriteGroups, activeGroup,
+            state.settings.favoriteGroups, state.settings.defaultSort, library.favoritesCustomOrder) {
+            val visible = if (!state.settings.favoriteGroups || activeGroup == null) library.favorites
             else library.favorites.filter { entry ->
                 val group = library.favoriteGroups
                     .firstOrNull { it.entries.any { fav -> fav.extension == entry.extension } }?.name.orEmpty()
                 group == activeGroup
             }
+            if (library.favoritesCustomOrder) visible else sortEntries(visible, state.settings.defaultSort)
+        }
+        var favoriteMove by remember(library.event) { mutableStateOf<String?>(null) }
+        val movingIndex = favoriteMove?.let { extension ->
+            shownFavorites.indexOfFirst { it.extension == extension }
+        } ?: -1
+        LaunchedEffect(favoriteMove, movingIndex) {
+            if (favoriteMove != null && movingIndex < 0) favoriteMove = null
+        }
+        if (movingIndex >= 0) {
+            val moving = shownFavorites[movingIndex]
+            FavoriteOrderDialog(
+                moving,
+                canMoveUp = movingIndex > 0,
+                canMoveDown = movingIndex < shownFavorites.lastIndex,
+                close = { favoriteMove = null },
+                move = { delta ->
+                    val other = shownFavorites[movingIndex + delta]
+                    favoriteMove = null
+                    onAction(Action.MoveFavorite(library.event, moving.extension, other.extension))
+                }
+            )
         }
         val list = rememberLazyListState()
         val showFooterStatus by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }
@@ -251,7 +277,8 @@ private fun PhonebookContent(state: SearchUiState, onAction: (Action) -> Unit) {
                                 DirectoryRow(entry, wide, tiny, index % 2 == 0, true, event, onAction,
                                     numberAction = state.settings.numberAction,
                                     showGroup = state.settings.favoriteGroups, groupName = group,
-                                    onGroup = { groupTarget = it })
+                                    onGroup = { groupTarget = it },
+                                    onLongPress = { favoriteMove = entry.extension })
                                 HorizontalDivider()
                             }
                             item {
@@ -328,6 +355,7 @@ private fun noticeText(notice: UiNotice): String = when (notice.code) {
     Code.DOWNLOAD_CHANGED -> localString(R.string.notice_download_changed)
     Code.DOWNLOAD_FAILED -> localString(R.string.notice_download_failed)
     Code.DOWNLOAD_STORAGE -> localString(R.string.notice_download_storage)
+    Code.EVENT_REMOVED -> localString(R.string.notice_event_removed, notice.arg)
     Code.MY_LOAD_FAILED -> localString(R.string.notice_my_load_failed)
     Code.MY_SESSION_EXPIRED -> localString(R.string.notice_my_session_expired)
     else -> notice.code
@@ -744,7 +772,14 @@ private fun EventsDialog(state: SearchUiState, close: () -> Unit, prompt: (Strin
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 48.dp)
                             .clickable(role = Role.Button, onClickLabel = choose) {
-                                if (isCurrent && hasBook) close() else prompt(name)
+                                when {
+                                    isCurrent && hasBook -> close()
+                                    !isCurrent && name in state.cachedEvents -> {
+                                        close()
+                                        action(Action.SwitchEvent(name))
+                                    }
+                                    else -> prompt(name)
+                                }
                             }
                             .testTag("eventRow-$name")
                             .padding(vertical = 8.dp),
@@ -826,6 +861,19 @@ private fun OptionsDialog(
                     Text(localString(R.string.menu_clear_cache))
                 }
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                OptionHeading(localString(R.string.options_sort_title))
+                SortField.entries.forEach { option ->
+                    val label = when (option) {
+                        SortField.EXTENSION -> localString(R.string.options_sort_extension)
+                        SortField.NAME -> localString(R.string.options_sort_name)
+                    }
+                    ChoiceRow(label, settings.defaultSort == option, "optionSort-${option.name}") {
+                        action(Action.SetDefaultSort(option))
+                    }
+                }
+                Text(localString(R.string.options_sort_help),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 SwitchRow(
                     title = localString(R.string.options_wifi_title),
                     help = localString(R.string.options_wifi_help),
@@ -878,6 +926,33 @@ private fun GroupChoice(label: String, selected: Boolean, tag: String, onClick: 
         RadioButton(selected = selected, onClick = null)
         Text(label, Modifier.padding(start = 8.dp))
     }
+}
+
+@Composable
+private fun FavoriteOrderDialog(
+    entry: Entry, canMoveUp: Boolean, canMoveDown: Boolean, close: () -> Unit, move: (Int) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(localString(R.string.favorite_order_title, entry.extension)) },
+        text = {
+            Column {
+                Text(entry.name.ifBlank { entry.extension },
+                    Modifier.padding(bottom = 8.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(
+                    onClick = { move(-1) }, enabled = canMoveUp,
+                    modifier = Modifier.fillMaxWidth().testTag("favoriteMoveUp")
+                ) { Text(localString(R.string.favorite_move_up)) }
+                TextButton(
+                    onClick = { move(1) }, enabled = canMoveDown,
+                    modifier = Modifier.fillMaxWidth().testTag("favoriteMoveDown")
+                ) { Text(localString(R.string.favorite_move_down)) }
+            }
+        },
+        confirmButton = { TextButton(onClick = close) { Text(localString(R.string.close)) } }
+    )
 }
 
 @Composable
@@ -1191,10 +1266,22 @@ private fun DirectoryRow(
     event: String, onAction: (Action) -> Unit,
     numberAction: NumberAction = NumberAction.DIAL,
     showGroup: Boolean = false, groupName: String = "",
-    onGroup: (Entry) -> Unit = {}
+    onGroup: (Entry) -> Unit = {},
+    onLongPress: (() -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
+    val moveLabel = localString(R.string.favorite_move_action, entry.extension)
+    val rowGesture = if (onLongPress != null) Modifier
+        .pointerInput(entry.extension, onLongPress) {
+            detectTapGestures(onLongPress = { onLongPress() })
+        }
+        .semantics {
+            customActions = listOf(CustomAccessibilityAction(moveLabel) { onLongPress(); true })
+        }
+        .testTag("favoriteRow-${entry.extension}")
+    else Modifier
     val background = Modifier.fillMaxWidth().background(if (striped) colors.surfaceVariant else colors.background)
+        .then(rowGesture)
     val spokenExtension = localString(R.string.extension_spoken, entry.extension.toList().joinToString(" "))
     val clickLabel = numberClickLabel(numberAction)
     val longLabel = localString(R.string.copy_extension)

@@ -85,9 +85,9 @@
 
     <!-- Dialogen voor cache wissen, hulp en colofon -->
     <string name="clear_cache_title">Cache wissen?</string>
-    <string name="clear_cache_message_public">Opgeslagen zoekpagina’s en het gedownloade telefoonboek voor openbaar gebruik verwijderen? Favorieten blijven staan.</string>
+    <string name="clear_cache_message_public">Alle opgeslagen zoekpagina’s en gedownloade telefoonboeken voor openbaar gebruik verwijderen? Favorieten en hun volgorde blijven staan.</string>
     <string name="clear_cache_daily_note">Dagelijks vernieuwen wordt uitgeschakeld.</string>
-    <string name="help_text">Typ 3 of meer tekens voor automatisch zoeken, of tik op Zoeken voor een kortere term.\n\nWis de zoekopdracht om favorieten en opgeslagen vermeldingen te bekijken. Zonder download hebben offline zoekopdrachten dezelfde term, sortering en pagina nodig. Download het volledige telefoonboek om op het apparaat te zoeken. ‘Cache vernieuwen’ controleert alleen de getoonde pagina online.\n\n‘Nu vernieuwen’ werkt het volledige telefoonboek bij. Openbare contacten worden in batches via CardDAV gedownload. Latere vernieuwingen halen waar mogelijk alleen wijzigingen op.\n\nJe kunt dagelijks vernieuwen in Opties inschakelen na het downloaden van het openbare telefoonboek. Terwijl de app open is, werkt het ongeveer elke 24 uur bij wanneer er verbinding is, zonder een login op te slaan. In Opties zie je ook de laatste geslaagde vernieuwing en kun je opgeslagen pagina’s en het gedownloade telefoonboek wissen.\n\nTik op een ster om een favoriet toe te voegen of te verwijderen. Bij het wissen van de cache blijven favorieten staan. Bij het wisselen van evenement worden ze verwijderd.\n\nIn Opties kun je ook volledige synchronisatie beperken tot wlan, kiezen wat tikken op een toestel doet, favorietengroepen tonen en de taal wijzigen. Lang indrukken op een toestel kopieert het altijd. Tik boven aan op de evenementnaam om van evenement te wisselen en het telefoonboek van een ander evenement te downloaden.\n\nInloggen maakt ‘Mijn toestellen’ beschikbaar. Het openbare telefoonboek, favorieten, downloads en opgeslagen pagina’s blijven beschikbaar terwijl je bent ingelogd. Uitloggen beëindigt alleen de accountsessie.</string>
+    <string name="help_text">Typ 3 of meer tekens voor automatisch zoeken, of tik op Zoeken voor een kortere term.\n\nWis de zoekopdracht om favorieten en opgeslagen vermeldingen te bekijken. Zonder download hebben offline zoekopdrachten dezelfde term, sortering en pagina nodig. Download het volledige telefoonboek om op het apparaat te zoeken. ‘Cache vernieuwen’ controleert alleen de getoonde pagina online.\n\n‘Nu vernieuwen’ werkt het volledige telefoonboek bij. Openbare contacten worden in batches via CardDAV gedownload. Latere vernieuwingen halen waar mogelijk alleen wijzigingen op.\n\nJe kunt dagelijks vernieuwen in Opties inschakelen na het downloaden van het openbare telefoonboek. Terwijl de app open is, werkt het ongeveer elke 24 uur bij wanneer er verbinding is, zonder een login op te slaan. In Opties zie je ook de laatste geslaagde vernieuwing en kun je opgeslagen pagina’s en het gedownloade telefoonboek wissen.\n\nTik op een ster om een favoriet toe te voegen of te verwijderen. Houd een favorietenrij lang ingedrukt om die omhoog of omlaag te verplaatsen. Bij het wissen van de cache blijven favorieten en hun volgorde staan. Elk evenement bewaart zijn eigen favorieten; bij het verwijderen van een evenement worden die ook verwijderd.\n\nIn Opties kun je ook volledige synchronisatie beperken tot wlan, kiezen wat tikken op een toestel doet, favorietengroepen tonen, de standaardsortering op toestelnummer of naam kiezen en de taal wijzigen. Lang indrukken op een toestel kopieert het altijd. Tik boven aan op de evenementnaam om van evenement te wisselen. Elk evenement bewaart zijn eigen opgeslagen pagina’s, gedownloade telefoonboek en favorieten, zodat wisselen terug niet opnieuw downloadt. Als een opgeslagen evenement niet langer door GURU3 wordt aangeboden, worden de opgeslagen gegevens verwijderd.\n\nInloggen maakt ‘Mijn toestellen’ beschikbaar. Het openbare telefoonboek, favorieten, downloads en opgeslagen pagina’s blijven beschikbaar terwijl je bent ingelogd. Uitloggen beëindigt alleen de accountsessie.</string>
     <string name="impressum_text">Dit is een onofficieel, onafhankelijk project. Het is niet verbonden aan en wordt niet gesteund door EVENTPHONE of GURU3.\n\nOfficiële websites:</string>
 
     <!-- Inloggen en sessie -->
@@ -120,6 +120,7 @@
     <string name="extension_spoken">Toestel %1$s</string>
     <string name="favorite_add">%1$s aan favorieten toevoegen</string>
     <string name="favorite_remove">%1$s uit favorieten verwijderen</string>
+    <string name="favorite_move_action">Favoriet %1$s verplaatsen</string>
 
     <!-- Tabel, sortering en paginanavigatie -->
     <string name="column_extension">Toestel</string>
@@ -170,6 +171,7 @@
     <string name="notice_download_changed">Het telefoonboek is tijdens het downloaden gewijzigd. Probeer het opnieuw.</string>
     <string name="notice_download_failed">Het telefoonboek kon niet worden gedownload. Probeer het opnieuw.</string>
     <string name="notice_download_storage">Het gedownloade telefoonboek kon niet worden opgeslagen op dit apparaat.</string>
+    <string name="notice_event_removed">Opgeslagen gegevens verwijderd omdat %1$s niet langer beschikbaar is.</string>
     <string name="notice_my_load_failed">Je toestellen konden niet worden geladen.</string>
     <string name="notice_my_session_expired">Je sessie is verlopen. Log opnieuw in.</string>
 
@@ -182,10 +184,10 @@
     <string name="events_current_marker">Huidig</string>
     <string name="events_choose">Evenement %1$s kiezen</string>
     <string name="events_switch_title">Wisselen naar %1$s?</string>
-    <string name="events_switch_message">Bij wisselen naar %1$s worden de opgeslagen evenementpagina’s, het gedownloade telefoonboek en de favorieten vervangen. Het telefoonboek wordt daarna opnieuw via CardDAV gedownload.</string>
+    <string name="events_switch_message">Wisselen naar %1$s en het telefoonboek via CardDAV downloaden? Opgeslagen pagina’s, telefoonboeken en favorieten van andere evenementen blijven op dit apparaat.</string>
     <string name="events_switch_confirm">Wisselen en downloaden</string>
     <string name="events_download_title">Telefoonboek voor %1$s downloaden?</string>
-    <string name="events_download_message">Het telefoonboek voor %1$s via CardDAV downloaden? Het blijft 7 dagen op dit apparaat voor offline zoeken.</string>
+    <string name="events_download_message">Het telefoonboek voor %1$s via CardDAV downloaden? Het blijft 7 dagen op dit apparaat voor offline zoeken. Opgeslagen gegevens van andere evenementen blijven op dit apparaat.</string>
 
     <!-- Opties -->
     <string name="options_title">Opties</string>
@@ -202,6 +204,10 @@
     <string name="options_language_en">English</string>
     <string name="options_language_de">Deutsch</string>
     <string name="options_language_nl">Nederlands</string>
+    <string name="options_sort_title">Standaardsortering</string>
+    <string name="options_sort_extension">Toestelnummer</string>
+    <string name="options_sort_name">Geregistreerde naam</string>
+    <string name="options_sort_help">Geldt voor nieuwe zoekopdrachten, opgeslagen vermeldingen en favorieten zonder eigen volgorde. Tik in zoekresultaten op een kolomkop om de sortering voor die zoekopdracht te wijzigen.</string>
 
     <!-- Favorietengroepen -->
     <string name="group_all">Alle</string>
@@ -213,6 +219,9 @@
     <string name="group_save">Opslaan</string>
     <string name="group_row_label">Groep: %1$s</string>
     <string name="group_filter_empty">Nog geen favorieten in deze groep.</string>
+    <string name="favorite_order_title">%1$s verplaatsen</string>
+    <string name="favorite_move_up">Omhoog</string>
+    <string name="favorite_move_down">Omlaag</string>
 
     <!-- Mijn toestellen -->
     <string name="my_title">Mijn toestellen</string>

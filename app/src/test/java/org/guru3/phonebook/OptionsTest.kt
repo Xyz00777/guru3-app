@@ -15,6 +15,7 @@ class OptionsTest {
     private val store = MemorySettingsStore()
     private val calls = mutableListOf<String>()
     private var fail = false
+    private var missing = false
     private var events = listOf("Old", "Dynamic New")
     private val own = listOf(OwnExtension("Camp", Entry("0042", "Desk", "DECT", "Hall"), true))
     private val source = object : PhonebookSource, AccountSource {
@@ -37,6 +38,7 @@ class OptionsTest {
         }
         override suspend fun sync(event: String, previous: Book?, report: (DownloadProgress) -> Unit): Book {
             calls += "sync:$event"
+            if (missing) throw EventMissing()
             if (fail) throw IOException()
             report(DownloadProgress(1, 1))
             return Book(event, listOf(Entry("0001", "One", "", "Hall")), 50, mapOf("0001" to "e"))
@@ -61,10 +63,12 @@ class OptionsTest {
         model.handle(Action.SetLanguage("nl"))
         model.handle(Action.SetNumberAction(NumberAction.SIP))
         model.handle(Action.SetFavoriteGroups(true))
+        model.handle(Action.SetDefaultSort(SortField.NAME))
         model.handle(Action.SetWifiOnly(true))
         assertEquals("nl", store.load().language)
         assertEquals(NumberAction.SIP, model.state.value.settings.numberAction)
         assertTrue(store.load().favoriteGroups)
+        assertEquals(SortField.NAME, store.load().defaultSort)
         assertTrue(store.load().wifiOnly)
         assertEquals(0, dailyPreference.enableWrites)
         cache.saveBook(Book("Old", emptyList(), 1))
@@ -124,6 +128,84 @@ class OptionsTest {
         model.handle(Action.DownloadEvent("Another"))
         advanceUntilIdle()
         assertEquals("Dynamic New", cache.book()?.event)
+    }
+
+    @Test fun staleEventCacheIsDiscardedWhenEventListNoLongerOffersIt() = runTest {
+        val old = Book("Old", listOf(Entry("0001", "Old desk", "DECT", "Hall")), 50)
+        cache.saveBook(old)
+        model.loadLibrary()
+        advanceUntilIdle()
+        model.handle(Action.LoadEvents)
+        advanceUntilIdle()
+        assertEquals(old, cache.book())
+        assertEquals("Old", model.state.value.library.event)
+
+        events = listOf("Dynamic New")
+        model.handle(Action.LoadEvents)
+        advanceUntilIdle()
+        assertNull(cache.book())
+        assertEquals(Library(), model.state.value.library)
+        assertEquals(Code.EVENT_REMOVED, model.state.value.notice?.code)
+        assertEquals("Old", model.state.value.notice?.arg)
+        assertEquals(listOf("Dynamic New"), model.state.value.events)
+    }
+
+    @Test fun staleInactiveEventIsRemovedWithoutDisturbingCurrentEvent() = runTest {
+        val old = Book("Old", listOf(Entry("0001", "Old desk", "DECT", "Hall")), 40)
+        val current = Book("Current", listOf(Entry("0002", "Current desk", "SIP", "Gate")), 50)
+        cache.saveBook(old)
+        cache.saveBook(current)
+        model.loadLibrary()
+        advanceUntilIdle()
+        model.handle(Action.ToggleFavorite("Current", current.entries.first()))
+        advanceUntilIdle()
+        events = listOf("Current")
+        model.handle(Action.LoadEvents)
+        advanceUntilIdle()
+        assertEquals(current, cache.book())
+        assertEquals("Current", model.state.value.library.event)
+        assertEquals(listOf(current.entries.first()), model.state.value.library.favorites)
+        assertEquals(setOf("Current"), model.state.value.cachedEvents)
+        assertEquals(Code.EVENT_REMOVED, model.state.value.notice?.code)
+        assertEquals("Old", model.state.value.notice?.arg)
+    }
+
+    @Test fun missingCurrentEventDuringRefreshClearsCachedData() = runTest {
+        val old = Book("Old", listOf(Entry("0001", "Old desk", "DECT", "Hall")), 50)
+        cache.saveBook(old)
+        model.loadLibrary()
+        advanceUntilIdle()
+        missing = true
+        model.handle(Action.RefreshBook)
+        advanceUntilIdle()
+        assertNull(cache.book())
+        assertEquals("", model.state.value.library.event)
+        assertEquals(Code.EVENT_REMOVED, model.state.value.notice?.code)
+        assertEquals(Code.EVENT, store.sync().lastError)
+    }
+
+    @Test fun switchingBackToCachedEventRestoresBookAndFavoritesWithoutDownload() = runTest {
+        val oldBook = Book("Old", listOf(Entry("0007", "Old desk", "DECT", "Hall")), 40)
+        cache.saveBook(oldBook)
+        model.loadLibrary()
+        advanceUntilIdle()
+        model.handle(Action.ToggleFavorite("Old", oldBook.entries.first()))
+        advanceUntilIdle()
+        assertEquals(listOf(oldBook.entries.first()), model.state.value.library.favorites)
+
+        model.handle(Action.DownloadEvent("Dynamic New"))
+        advanceUntilIdle()
+        assertEquals("Dynamic New", model.state.value.library.event)
+        assertEquals(setOf("Old", "Dynamic New"), model.state.value.cachedEvents)
+
+        val callCount = calls.size
+        model.handle(Action.SwitchEvent("Old"))
+        advanceUntilIdle()
+        assertEquals(callCount, calls.size)
+        assertEquals("Old", model.state.value.library.event)
+        assertEquals(40L, model.state.value.library.bookSavedAt)
+        assertEquals(listOf(oldBook.entries.first()), model.state.value.library.favorites)
+        assertEquals(oldBook, cache.book())
     }
 
     @Test fun ownExtensionsAndFavoriteGroups() = runTest {

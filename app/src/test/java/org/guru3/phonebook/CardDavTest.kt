@@ -190,6 +190,17 @@ END:VCARD</a:address-data>"""
         }
     }
 
+    @Test fun missingSelectedEventIsReportedDistinctly() {
+        MockWebServer().use { server ->
+            server.multi(discovery("/dav/Other", "Other"))
+            try {
+                runBlocking { CardDav(server.url("/dav")).sync("40C3", null) {} }
+                fail("Expected EventMissing")
+            } catch (_: EventMissing) { }
+            assertEquals(1, server.requestCount)
+        }
+    }
+
     @Test fun cancellationStopsInFlightDiscovery() {
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
