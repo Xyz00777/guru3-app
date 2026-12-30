@@ -162,33 +162,18 @@ class DailyRefreshTest {
         } catch (_: IOException) { }
     }
 
-    @Test fun favoriteGroupDelegatesWithLockAndBackgroundChangeEmits() = runTest {
+    @Test fun favoriteGroupDelegatesWithLock() = runTest {
         cache.saveBook(book)
         val directory = Directory(cache, source)
         val entry = Entry("0012", "Reception", "DECT", "Hall")
         directory.setFavoriteGroup(book.event, entry, "Crew")
         assertEquals(listOf(Triple(book.event, "0012", "Crew")), cache.groupCalls)
-
-        val updates = mutableListOf<Unit>()
-        val collecting = launch { directory.backgroundUpdates.collect { updates += it } }
-        runCurrent()
-        directory.notifyBackgroundChange()
-        runCurrent()
-        assertEquals(1, updates.size)
-        collecting.cancel()
-        collecting.join()
     }
 
     @Test fun dailyRefreshIsOptInAndClearDisablesIt() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
-            val settings = object : RefreshSchedule {
-                override var enabled = false
-                override fun setEnabled(enabled: Boolean): Boolean {
-                    this.enabled = enabled
-                    return true
-                }
-            }
+            val settings = FakeDailyPreference()
             val model = PhonebookViewModel(Directory(cache, source), settings)
             model.handle(Action.SetDailyRefresh(true))
             assertFalse(settings.enabled)
@@ -205,6 +190,160 @@ class DailyRefreshTest {
         } finally {
             Dispatchers.resetMain()
         }
+    }
+    @Test fun foregroundDailyRefreshRunsOnlyAfterDueWhileOpen() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            var calls = 0
+            val directory = Directory(cache, BookSync { _, _, report ->
+                calls++
+                report(DownloadProgress(1, 1))
+                book.copy(savedAt = testScheduler.currentTime)
+            }, source)
+            cache.saveBook(book.copy(savedAt = 0))
+            val model = PhonebookViewModel(directory, FakeDailyPreference(true),
+                MemorySettingsStore()) { testScheduler.currentTime }
+            model.reloadLocal()
+            runCurrent()
+            assertEquals(0, calls)
+
+            // Nothing runs while the app is in the background.
+            model.onBackground()
+            advanceTimeBy(2 * day)
+            runCurrent()
+            assertEquals(0, calls)
+
+            // Entering the foreground refreshes a stale book, then waits a day.
+            model.onForeground()
+            runCurrent()
+            assertEquals(1, calls)
+            assertEquals(2 * day, cache.book()?.savedAt)
+            advanceTimeBy(day - 1)
+            runCurrent()
+            assertEquals(1, calls)
+            advanceTimeBy(1)
+            runCurrent()
+            assertEquals(2, calls)
+            assertEquals(3 * day, cache.book()?.savedAt)
+
+            // Leaving the foreground cancels the timer; returning refreshes if due.
+            model.onBackground()
+            advanceTimeBy(2 * day)
+            runCurrent()
+            assertEquals(2, calls)
+            model.onForeground()
+            runCurrent()
+            assertEquals(3, calls)
+            model.onBackground()
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun backgroundStopsActiveDailyRefresh() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            var started = false
+            var cancelled = false
+            val directory = Directory(cache, BookSync { _, _, _ ->
+                started = true
+                try {
+                    delay(1000)
+                    book.copy(savedAt = testScheduler.currentTime)
+                } catch (e: CancellationException) {
+                    cancelled = true
+                    throw e
+                }
+            }, source)
+            cache.saveBook(book.copy(savedAt = 0))
+            val store = MemorySettingsStore()
+            val model = PhonebookViewModel(directory, FakeDailyPreference(true), store) {
+                testScheduler.currentTime
+            }
+            model.reloadLocal()
+            runCurrent()
+            model.onForeground()
+            advanceTimeBy(day)
+            runCurrent()
+            assertTrue(started)
+            assertNotNull(model.state.value.download)
+
+            model.onBackground()
+            runCurrent()
+            assertTrue(cancelled)
+            assertNull(model.state.value.download)
+            assertNull(store.sync().lastAttempt)
+            assertNull(store.sync().lastSuccess)
+            assertEquals(0L, cache.book()?.savedAt)
+            advanceTimeBy(2 * day)
+            runCurrent()
+            assertNull(store.sync().lastAttempt)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun foregroundDailyRefreshThrottlesFailuresAndHonorsNetwork() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            var calls = 0
+            var fail = true
+            val directory = Directory(cache, BookSync { _, _, _ ->
+                calls++
+                if (fail) throw IOException()
+                book.copy(savedAt = testScheduler.currentTime)
+            }, source)
+            cache.saveBook(book.copy(savedAt = 0))
+            val store = MemorySettingsStore(AppSettings(wifiOnly = true))
+            val model = PhonebookViewModel(directory, FakeDailyPreference(true), store) {
+                testScheduler.currentTime
+            }
+            model.reloadLocal()
+            runCurrent()
+            model.setNetwork(true, false)
+            model.onForeground()
+            advanceTimeBy(day)
+            runCurrent()
+            assertEquals(0, calls)
+
+            model.setNetwork(true, true)
+            runCurrent()
+            assertEquals(1, calls)
+            assertEquals(Code.NETWORK, store.sync().lastError)
+            assertEquals(day, store.sync().lastAttempt)
+
+            // A failed attempt waits a day instead of retrying repeatedly.
+            advanceTimeBy(day - 1)
+            runCurrent()
+            assertEquals(1, calls)
+            fail = false
+            advanceTimeBy(1)
+            runCurrent()
+            assertEquals(2, calls)
+            assertNull(store.sync().lastError)
+            assertEquals(2 * day, store.sync().lastSuccess)
+
+            // Offline time is not refreshed until a foreground network returns.
+            model.setNetwork(true, true)
+            model.setNetwork(false, false)
+            advanceTimeBy(2 * day)
+            runCurrent()
+            assertEquals(2, calls)
+            model.setNetwork(true, true)
+            runCurrent()
+            assertEquals(3, calls)
+            model.onBackground()
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+}
+
+private class FakeDailyPreference(enabled: Boolean = false) : DailyRefreshPreference {
+    private var value = enabled
+    override val enabled get() = value
+    override fun setEnabled(enabled: Boolean) {
+        value = enabled
     }
 }
 

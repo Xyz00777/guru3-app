@@ -7,6 +7,23 @@ data class DownloadProgress(val loaded: Int = 0, val pages: Int = 0)
 data class Book(val event: String, val entries: List<Entry>, val savedAt: Long,
     val tags: Map<String, String> = emptyMap())
 
+// Extensions sort numerically, using the significant digit length before the
+// value so 1248 and 2103 come before 13003 and 13006.
+internal fun compareExtensions(first: String, second: String): Int {
+    val firstDigits = first.isNotEmpty() && first.all { it in '0'..'9' }
+    val secondDigits = second.isNotEmpty() && second.all { it in '0'..'9' }
+    if (firstDigits != secondDigits) return if (firstDigits) -1 else 1
+    if (!firstDigits) return first.compareTo(second)
+    val firstValue = first.trimStart('0')
+    val secondValue = second.trimStart('0')
+    if (firstValue.length != secondValue.length)
+        return firstValue.length.compareTo(secondValue.length)
+    val value = firstValue.compareTo(secondValue)
+    if (value != 0) return value
+    val length = first.length.compareTo(second.length)
+    return if (length != 0) length else first.compareTo(second)
+}
+
 // GURU3 also matches vanity numbers, e.g. HELP → 4357.
 private fun keypad(term: String) = buildString {
     for (c in term.uppercase()) when (c) {
@@ -24,14 +41,22 @@ internal suspend fun Book.search(key: SearchKey): PhonebookPage = withContext(Di
             (digits.isNotEmpty() && it.extension.contains(digits))
     }
     val field = key.order.removePrefix("-")
-    val comparator = compareBy<Entry, String>(String.CASE_INSENSITIVE_ORDER) {
-        when (field) {
-            "name" -> it.name
-            "location" -> it.location
-            "type" -> it.type
-            else -> it.extension
+    val comparator = if (field == "extension") {
+        Comparator<Entry> { first, second ->
+            compareExtensions(first.extension, second.extension)
         }
-    }.thenBy { it.extension }
+    } else {
+        compareBy<Entry, String>(String.CASE_INSENSITIVE_ORDER) {
+            when (field) {
+                "name" -> it.name
+                "location" -> it.location
+                "type" -> it.type
+                else -> it.extension
+            }
+        }.thenComparator { first, second ->
+            compareExtensions(first.extension, second.extension)
+        }
+    }
     val pages = maxOf(1, (matches.size + 19) / 20)
     if (key.page !in 1..pages) throw NotSaved()
     val sorted = matches.sortedWith(if (key.order.startsWith("-")) comparator.reversed() else comparator)

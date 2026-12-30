@@ -214,7 +214,7 @@ internal abstract class CacheDatabase : RoomDatabase() {
 
 private const val WEEK_MS = 7L * 24 * 60 * 60 * 1000
 private val byName = compareBy<Entry, String>(String.CASE_INSENSITIVE_ORDER) { it.name }
-    .thenBy { it.extension }
+    .thenComparator { first, second -> compareExtensions(first.extension, second.extension) }
 
 class RoomCache internal constructor(
     private val db: CacheDatabase,
@@ -222,7 +222,7 @@ class RoomCache internal constructor(
 ) : PageCache {
     constructor(context: Context) : this(CacheDatabase.get(context), System::currentTimeMillis)
 
-    // The public cache database is shared by the activity and daily refresh service.
+    // The public cache database is shared by foreground searches and daily refreshes.
     override fun close() {}
 
     private val dao = db.cacheDao()

@@ -2,6 +2,7 @@ package org.guru3.phonebook
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -79,11 +80,15 @@ fun interface PhonebookSource {
 
 class PhonebookViewModel(
     private val directory: Directory,
-    private val schedule: RefreshSchedule? = null,
-    private val settingsStore: SettingsStore = MemorySettingsStore()
+    private val dailyPreference: DailyRefreshPreference? = null,
+    private val settingsStore: SettingsStore = MemorySettingsStore(),
+    private val clock: () -> Long = System::currentTimeMillis
 ) : ViewModel() {
     private var accountSession: AccountSession? = null
     private var downloadJob: Job? = null
+    private var dailyCheckJob: Job? = null
+    private var dailyRefreshing = false
+    private var foreground = false
     private var myJob: Job? = null
     private val current = MutableStateFlow(SearchUiState())
     val state = current.asStateFlow()
@@ -96,6 +101,7 @@ class PhonebookViewModel(
         if (!online && before.download != null) cancelDownload(Code.OFFLINE_STOPPED)
         else if (before.settings.wifiOnly && !unmetered && before.download != null)
             cancelDownload(Code.WIFI_REQUIRED)
+        checkDailyRefresh()
     }
 
     fun loadLibrary() = updateLibrary {}
@@ -103,17 +109,38 @@ class PhonebookViewModel(
     fun reloadLocal() {
         val settings = settingsStore.load()
         current.value = current.value.copy(settings = settings, sync = settingsStore.sync(),
-            dailyRefresh = schedule?.enabled == true)
+            dailyRefresh = dailyPreference?.enabled == true)
         loadLibrary()
     }
 
+    fun onForeground() {
+        foreground = true
+        checkDailyRefresh()
+    }
+
+    fun onBackground() {
+        foreground = false
+        dailyCheckJob?.cancel()
+        dailyCheckJob = null
+        if (dailyRefreshing) {
+            dailyRefreshing = false
+            downloadJob?.cancel()
+            downloadJob = null
+            current.value = current.value.copy(download = null)
+        }
+    }
+
     override fun onCleared() {
+        dailyCheckJob?.cancel()
+        downloadJob?.cancel()
+        dailyRefreshing = false
         myJob?.cancel()
         accountSession?.discard()
         accountSession = null
     }
 
     private fun cancelDownload(code: String? = null) {
+        dailyRefreshing = false
         downloadJob?.cancel()
         downloadJob = null
         current.value = current.value.copy(download = null,
@@ -127,6 +154,8 @@ class PhonebookViewModel(
             current.value = screen.copy(notice = UiNotice(Code.WIFI_REQUIRED))
             return
         }
+        dailyCheckJob?.cancel()
+        dailyCheckJob = null
         current.value = screen.copy(download = DownloadProgress(), notice = null)
         downloadJob = viewModelScope.launch {
             val now = System.currentTimeMillis()
@@ -143,7 +172,6 @@ class PhonebookViewModel(
                 current.value = current.value.copy(query = "", page = null, error = null, busy = null)
                 settingsStore.recordSync(now, null)
                 current.value = current.value.copy(sync = settingsStore.sync())
-                if (schedule?.enabled == true) schedule.setEnabled(true)
                 loadLibrary()
                 UiNotice(Code.DOWNLOADED, book.entries.size.toString(), book.event)
             } catch (e: Exception) {
@@ -170,6 +198,8 @@ class PhonebookViewModel(
             }
             ensureActive()
             current.value = current.value.copy(download = null, notice = message)
+            downloadJob = null
+            checkDailyRefresh()
         }
     }
 
@@ -260,11 +290,12 @@ class PhonebookViewModel(
             try {
                 directory.change()
                 val library = directory.library()
-                if (library.bookSavedAt == null && schedule?.enabled == true)
-                    schedule.setEnabled(false)
+                if (library.bookSavedAt == null && dailyPreference?.enabled == true)
+                    dailyPreference.setEnabled(false)
                 current.value = current.value.copy(library = library,
-                    dailyRefresh = schedule?.enabled == true,
+                    dailyRefresh = dailyPreference?.enabled == true,
                     sync = settingsStore.sync())
+                checkDailyRefresh()
             } catch (_: android.database.SQLException) {
                 current.value = current.value.copy(error = UiNotice(Code.STORAGE_SAVED))
             }
@@ -291,15 +322,10 @@ class PhonebookViewModel(
             is Action.SetWifiOnly -> {
                 val settings = screen.settings.copy(wifiOnly = action.enabled)
                 settingsStore.save(settings)
-                val rescheduled = schedule?.let { if (it.enabled) it.setEnabled(true) else true } ?: true
-                if (!rescheduled) {
-                    settingsStore.save(settings.copy(wifiOnly = false))
-                    current.value = screen.copy(notice = UiNotice(Code.SCHEDULE_FAILED))
-                } else {
-                    current.value = screen.copy(settings = settings)
-                }
+                current.value = screen.copy(settings = settings)
                 if (action.enabled && !screen.unmetered && screen.download != null)
                     cancelDownload(Code.WIFI_REQUIRED)
+                checkDailyRefresh()
             }
             is Action.SetNumberAction -> {
                 val settings = screen.settings.copy(numberAction = action.action)
@@ -321,11 +347,15 @@ class PhonebookViewModel(
                 setFavoriteGroup(action.event, action.entry, action.group)
             }
             is Action.SetDailyRefresh -> {
-                if (schedule == null || (action.enabled && screen.library.bookSavedAt == null)) return
-                val ok = schedule.setEnabled(action.enabled)
-                current.value = screen.copy(dailyRefresh = schedule.enabled,
-                    notice = if (ok) null else UiNotice(Code.SCHEDULE_FAILED))
-                reloadLocal()
+                if (dailyPreference == null || (action.enabled && screen.library.bookSavedAt == null)) return
+                dailyPreference.setEnabled(action.enabled)
+                if (!action.enabled) {
+                    dailyCheckJob?.cancel()
+                    dailyCheckJob = null
+                    if (dailyRefreshing) cancelDownload()
+                }
+                current.value = current.value.copy(dailyRefresh = dailyPreference.enabled)
+                checkDailyRefresh()
             }
             Action.CancelDownload -> cancelDownload(Code.CANCELED)
             Action.DismissNotice -> current.value = screen.copy(notice = null)
@@ -345,7 +375,9 @@ class PhonebookViewModel(
                 work?.cancel()
                 failedKey = null
                 cancelDownload()
-                schedule?.setEnabled(false)
+                dailyCheckJob?.cancel()
+                dailyCheckJob = null
+                dailyPreference?.setEnabled(false)
                 current.value = screen.copy(query = "", page = null, busy = null, error = null,
                     notice = null, download = null, dailyRefresh = false,
                     myExtensions = null, myBusy = false, myError = null)
@@ -363,6 +395,69 @@ class PhonebookViewModel(
                     else -> Unit
                 }
             }
+        }
+    }
+
+    private fun checkDailyRefresh() {
+        dailyCheckJob?.cancel()
+        dailyCheckJob = null
+        val screen = current.value
+        val bookSavedAt = screen.library.bookSavedAt ?: return
+        if (!foreground || !screen.dailyRefresh) return
+        if (downloadJob?.isActive == true || screen.download != null) return
+        if (screen.offline || (screen.settings.wifiOnly && !screen.unmetered)) return
+        val now = clock()
+        val dueAt = maxOf(bookSavedAt, screen.sync.lastAttempt ?: 0L) + DAILY_REFRESH_INTERVAL_MS
+        if (now < dueAt) {
+            dailyCheckJob = viewModelScope.launch {
+                delay(dueAt - now)
+                dailyCheckJob = null
+                checkDailyRefresh()
+            }
+            return
+        }
+        startDailyRefresh(now)
+    }
+
+    private fun startDailyRefresh(now: Long) {
+        if (downloadJob?.isActive == true) return
+        val screen = current.value
+        dailyRefreshing = true
+        current.value = screen.copy(download = DownloadProgress())
+        downloadJob = viewModelScope.launch {
+            var finished = false
+            try {
+                val refreshed = directory.refreshIfDue(now, screen.sync.lastAttempt) { progress ->
+                    current.value = current.value.copy(download = progress)
+                }
+                if (refreshed) {
+                    settingsStore.recordSync(now, null)
+                    finished = true
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val code = when (e) {
+                    is InconsistentBook -> Code.LAYOUT
+                    is LoginRequired -> Code.AUTH
+                    is EventChanged -> Code.EVENT
+                    is IOException -> Code.NETWORK
+                    is android.database.SQLException -> Code.STORAGE
+                    else -> throw e
+                }
+                settingsStore.recordSync(now, code)
+                finished = true
+            } finally {
+                if (dailyRefreshing) {
+                    dailyRefreshing = false
+                    downloadJob = null
+                    val library = try { directory.library() } catch (_: Exception) { current.value.library }
+                    current.value = current.value.copy(
+                        download = null, library = library, sync = settingsStore.sync(),
+                        dailyRefresh = dailyPreference?.enabled == true)
+                }
+            }
+            if (finished && foreground) checkDailyRefresh()
         }
     }
 

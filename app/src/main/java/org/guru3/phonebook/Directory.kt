@@ -3,8 +3,6 @@ package org.guru3.phonebook
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
@@ -52,8 +50,6 @@ class Directory(
     constructor(cache: PageCache, source: PhonebookSource) : this(cache, null, source)
     private val lock = Mutex()
     private val downloading = Mutex()
-    private val updates = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val backgroundUpdates = updates.asSharedFlow()
     private var generation = 0L
 
     suspend fun login(username: String, password: String): AccountSession {
@@ -111,27 +107,32 @@ class Directory(
         cache.setFavoriteGroup(event, entry.extension, group)
     }
 
-    // Never initiate a new download or fall back to HTML pagination in a job.
-    suspend fun refreshIfDue(now: Long): Boolean {
+    // Automatic daily refreshes run only while the app is in the foreground.
+    // Never start a new download or fall back to HTML pagination here.
+    suspend fun refreshIfDue(
+        now: Long,
+        lastAttempt: Long? = null,
+        report: (DownloadProgress) -> Unit = {}
+    ): Boolean {
         if (sync == null) return false
-        syncBook(now) {} ?: return false
-        notifyBackgroundChange()
+        syncBook(now, report, lastAttempt) ?: return false
         return true
     }
 
-    fun notifyBackgroundChange() {
-        updates.tryEmit(Unit)
-    }
-
-    private suspend fun syncBook(now: Long?, report: (DownloadProgress) -> Unit): Book? {
+    private suspend fun syncBook(
+        now: Long?,
+        report: (DownloadProgress) -> Unit,
+        lastAttempt: Long? = null
+    ): Book? {
         if (!downloading.tryLock()) return null
         try {
             val (started, previous) = lock.withLock { generation to cache.book() }
-            // Allow the scheduler's one-hour flex window, but skip a recent manual refresh.
-            if (now != null && (previous == null || now - previous.savedAt < 23 * 60 * 60 * 1000L))
+            // Skip a recent manual or attempted refresh.
+            if (now != null && (previous == null ||
+                now - maxOf(previous.savedAt, lastAttempt ?: 0L) < DAILY_REFRESH_INTERVAL_MS))
                 return null
             val book = if (sync == null) downloadPages(report) else {
-                // A manual download discovers the current event; background work
+                // A manual download discovers the current event; automatic work
                 // stays bound to the exact event the user already downloaded.
                 val event = if (now == null) source.fetchDirectoryPage(1).event else previous!!.event
                 val result = sync.sync(event, previous?.takeIf { it.event == event }, report)

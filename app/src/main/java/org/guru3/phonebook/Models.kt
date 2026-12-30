@@ -37,7 +37,6 @@ object Code {
     const val DOWNLOAD_CHANGED = "download_changed"
     const val DOWNLOAD_FAILED = "download_failed"
     const val DOWNLOAD_STORAGE = "download_storage"
-    const val SCHEDULE_FAILED = "schedule_failed"
     const val MY_LOAD_FAILED = "my_load_failed"
     const val MY_SESSION_EXPIRED = "my_session_expired"
     const val NETWORK = "network"

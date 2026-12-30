@@ -18,7 +18,7 @@ Unofficial native Android client for the public [EVENTPHONE GURU3 phonebook](htt
 ## Features
 
 - Search the public phonebook by name, extension or location.
-- Save exact search pages for offline use, with manual and optional daily refresh.
+- Save exact search pages for offline use, with manual and optional daily refresh while the app is open.
 - Optional full public phonebook download and incremental updates via official CardDAV.
 - Favorites, optional favorite groups, sorting, pagination and tap-to-dial / copy / SIP-app actions.
 - Dynamic event selector and read-only “My extensions” for signed-in accounts.

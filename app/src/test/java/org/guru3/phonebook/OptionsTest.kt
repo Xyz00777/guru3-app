@@ -42,22 +42,22 @@ class OptionsTest {
             return Book(event, listOf(Entry("0001", "One", "", "Hall")), 50, mapOf("0001" to "e"))
         }
     }
-    private val schedule = object : RefreshSchedule {
-        override var enabled = false
-        var schedules = 0
-        override fun setEnabled(enabled: Boolean): Boolean {
-            this.enabled = enabled
-            if (enabled) schedules++
-            return true
+    private var dailyEnabled = false
+    private val dailyPreference = object : DailyRefreshPreference {
+        override val enabled get() = dailyEnabled
+        var enableWrites = 0
+        override fun setEnabled(enabled: Boolean) {
+            dailyEnabled = enabled
+            if (enabled) enableWrites++
         }
     }
     private val directory = Directory(cache, sync, source)
-    private val model = PhonebookViewModel(directory, schedule, store)
+    private val model = PhonebookViewModel(directory, dailyPreference, store)
 
     @Before fun setup() = Dispatchers.setMain(StandardTestDispatcher())
     @After fun teardown() = Dispatchers.resetMain()
 
-    @Test fun optionsPersistAndRescheduleWifiConstraint() = runTest {
+    @Test fun optionsPersistAndDailyRefreshDoesNotScheduleBackgroundWork() = runTest {
         model.handle(Action.SetLanguage("nl"))
         model.handle(Action.SetNumberAction(NumberAction.SIP))
         model.handle(Action.SetFavoriteGroups(true))
@@ -66,18 +66,19 @@ class OptionsTest {
         assertEquals(NumberAction.SIP, model.state.value.settings.numberAction)
         assertTrue(store.load().favoriteGroups)
         assertTrue(store.load().wifiOnly)
-        assertEquals(0, schedule.schedules)
+        assertEquals(0, dailyPreference.enableWrites)
         cache.saveBook(Book("Old", emptyList(), 1))
         model.loadLibrary()
         advanceUntilIdle()
         model.handle(Action.SetDailyRefresh(true))
-        assertEquals(1, schedule.schedules)
+        assertEquals(1, dailyPreference.enableWrites)
+        assertTrue(model.state.value.dailyRefresh)
         store.settings = store.settings.copy(wifiOnly = false)
         model.handle(Action.SetWifiOnly(true))
-        assertEquals(2, schedule.schedules)
+        assertEquals(1, dailyPreference.enableWrites)
         model.handle(Action.ClearCache)
         advanceUntilIdle()
-        assertFalse(schedule.enabled)
+        assertFalse(dailyPreference.enabled)
     }
 
     @Test fun wifiOnlyBlocksManualBookSyncUntilUnmetered() = runTest {

@@ -23,8 +23,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 
@@ -34,8 +32,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = applicationContext
-                PhonebookViewModel(PublicDirectory.get(app), DailySchedule(app, settingsStore),
-                    settingsStore)
+                PhonebookViewModel(PublicDirectory.get(app), DailyRefreshStore(app), settingsStore)
             }
         }
     }
@@ -59,11 +56,13 @@ class MainActivity : ComponentActivity() {
         updateNetwork(connectivity.getNetworkCapabilities(connectivity.activeNetwork))
         model.reloadLocal()
         connectivity.registerDefaultNetworkCallback(networkCallback, Handler(mainLooper))
+        model.onForeground()
     }
 
     override fun onStop() {
-        if (!isChangingConfigurations && model.state.value.download != null) {
-            model.handle(Action.CancelDownload)
+        if (!isChangingConfigurations) {
+            model.onBackground()
+            if (model.state.value.download != null) model.handle(Action.CancelDownload)
         }
         connectivity.unregisterNetworkCallback(networkCallback)
         super.onStop()
@@ -71,11 +70,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        lifecycleScope.launch {
-            PublicDirectory.get(applicationContext).backgroundUpdates.collect {
-                model.reloadLocal()
-            }
-        }
         enableEdgeToEdge()
         setContent {
             val screen by model.state.collectAsStateWithLifecycle()

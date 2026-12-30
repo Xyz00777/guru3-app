@@ -56,15 +56,15 @@
     <string name="favorites">Favoriten</string>
     <string name="favorites_empty">Tippe auf einen Stern, um eine Durchwahl hier zu behalten.</string>
     <string name="daily_refresh">Täglich aktualisieren</string>
-    <string name="daily_refresh_help">Aktualisiert nur das öffentliche Telefonbuch etwa alle 24 Stunden, wenn eine Verbindung besteht. Es wird kein Login gespeichert.</string>
+    <string name="daily_refresh_help">Aktualisiert nur das öffentliche Telefonbuch etwa alle 24 Stunden, solange die App geöffnet und verbunden ist. Es wird kein Login gespeichert.</string>
 
     <!-- Automatische Synchronisierung auf der Startseite -->
     <string name="sync_last_success">Letzte erfolgreiche Aktualisierung: %1$s</string>
     <string name="sync_no_success">Letzte erfolgreiche Aktualisierung: noch keine</string>
     <string name="sync_last_error">Letzter Fehler: %1$s</string>
-    <string name="sync_next">Nächste automatische Aktualisierung: etwa %1$s</string>
-    <string name="sync_next_off">Nächste automatische Aktualisierung: aus</string>
-    <string name="sync_timing_note">Android führt dies etwa alle 24 Stunden aus. Der genaue Zeitpunkt ist ungefähr.</string>
+    <string name="sync_next">Nächste Aktualisierung bei geöffneter App: etwa %1$s</string>
+    <string name="sync_next_off">Automatische Aktualisierung bei geöffneter App: aus</string>
+    <string name="sync_timing_note">Läuft nur bei geöffneter App, etwa alle 24 Stunden mit Verbindung. Wird eine Aktualisierung bei geschlossener App fällig, erfolgt sie beim nächsten Öffnen.</string>
     <string name="sync_error_network">Netzwerkfehler</string>
     <string name="sync_error_auth">Login erforderlich</string>
     <string name="sync_error_layout">Unerwarteter Telefonbuchinhalt</string>
@@ -75,7 +75,6 @@
     <string name="signed_in_as">Angemeldet als %1$s</string>
     <string name="log_in">Anmelden</string>
     <string name="log_out">Abmelden</string>
-    <string name="menu_events">Events</string>
     <string name="menu_options">Optionen</string>
     <string name="menu_my_extensions">Meine Durchwahlen</string>
     <string name="menu_download_book">Vollständiges Telefonbuch herunterladen</string>
@@ -88,7 +87,7 @@
     <string name="clear_cache_title">Cache löschen?</string>
     <string name="clear_cache_message_public">Gespeicherte Suchseiten und das heruntergeladene Telefonbuch für die öffentliche Nutzung löschen? Favoriten bleiben erhalten.</string>
     <string name="clear_cache_daily_note">Die tägliche Aktualisierung wird ausgeschaltet.</string>
-    <string name="help_text">Gib 3 oder mehr Zeichen für die automatische Suche ein, oder tippe bei einem kürzeren Begriff auf Suchen.\n\nLösche die Suche, um Favoriten und gespeicherte Einträge zu durchsuchen. Ohne Download brauchen Offline-Suchen denselben Begriff, dieselbe Sortierung und dieselbe Seite. Lade das vollständige Telefonbuch herunter, um auf dem Gerät zu suchen. „Cache aktualisieren“ prüft nur die angezeigte Seite online.\n\n„Jetzt aktualisieren“ lädt das vollständige Telefonbuch neu. Öffentliche Kontakte werden in Stapeln über CardDAV geladen. Spätere Aktualisierungen holen nur Änderungen, wenn möglich.\n\nNach dem Herunterladen des öffentlichen Telefonbuchs kannst du die tägliche Aktualisierung einschalten. Sie läuft etwa alle 24 Stunden, wenn eine Verbindung besteht, und speichert kein Login.\n\nTippe auf einen Stern, um einen Favoriten hinzuzufügen oder zu entfernen. Beim Löschen des Caches bleiben Favoriten erhalten. Beim Wechsel des Events werden sie entfernt.\n\nIn den Optionen kannst du die vollständige Synchronisierung auf WLAN beschränken, festlegen, was ein Tippen auf eine Durchwahl tut, Favoritengruppen einblenden und die Sprache ändern. Ein langes Drücken auf eine Durchwahl kopiert sie immer. Unter Events kannst du das Telefonbuch eines anderen Events herunterladen.\n\nMit der Anmeldung werden „Meine Durchwahlen“ verfügbar. Das öffentliche Telefonbuch, Favoriten, Downloads und gespeicherte Seiten bleiben während der Anmeldung verfügbar. Beim Abmelden endet nur die Kontositzung.</string>
+    <string name="help_text">Gib 3 oder mehr Zeichen für die automatische Suche ein, oder tippe bei einem kürzeren Begriff auf Suchen.\n\nLösche die Suche, um Favoriten und gespeicherte Einträge zu durchsuchen. Ohne Download brauchen Offline-Suchen denselben Begriff, dieselbe Sortierung und dieselbe Seite. Lade das vollständige Telefonbuch herunter, um auf dem Gerät zu suchen. „Cache aktualisieren“ prüft nur die angezeigte Seite online.\n\n„Jetzt aktualisieren“ lädt das vollständige Telefonbuch neu. Öffentliche Kontakte werden in Stapeln über CardDAV geladen. Spätere Aktualisierungen holen nur Änderungen, wenn möglich.\n\nNach dem Herunterladen des öffentlichen Telefonbuchs kannst du in den Optionen die tägliche Aktualisierung einschalten. Solange die App geöffnet ist, aktualisiert sie etwa alle 24 Stunden, wenn eine Verbindung besteht, und speichert kein Login. In den Optionen siehst du auch die letzte erfolgreiche Aktualisierung und kannst gespeicherte Seiten und das heruntergeladene Telefonbuch löschen.\n\nTippe auf einen Stern, um einen Favoriten hinzuzufügen oder zu entfernen. Beim Löschen des Caches bleiben Favoriten erhalten. Beim Wechsel des Events werden sie entfernt.\n\nIn den Optionen kannst du außerdem die vollständige Synchronisierung auf WLAN beschränken, festlegen, was ein Tippen auf eine Durchwahl tut, Favoritengruppen einblenden und die Sprache ändern. Ein langes Drücken auf eine Durchwahl kopiert sie immer. Tippe oben auf den Eventnamen, um das Event zu wechseln und das Telefonbuch eines anderen Events herunterzuladen.\n\nMit der Anmeldung werden „Meine Durchwahlen“ verfügbar. Das öffentliche Telefonbuch, Favoriten, Downloads und gespeicherte Seiten bleiben während der Anmeldung verfügbar. Beim Abmelden endet nur die Kontositzung.</string>
     <string name="impressum_text">Dies ist ein inoffizielles, unabhängiges Projekt. Es ist nicht mit EVENTPHONE oder GURU3 verbunden und wird von ihnen nicht unterstützt.\n\nOffizielle Websites:</string>
 
     <!-- Anmeldung und Sitzung -->
@@ -103,7 +102,7 @@
     <!-- Bestätigung für Download und Aktualisierung -->
     <string name="book_download_title">Vollständiges Telefonbuch herunterladen?</string>
     <string name="book_refresh_title">Vollständiges Telefonbuch aktualisieren?</string>
-    <string name="book_dialog_public">Das öffentliche Telefonbuch wird in Stapeln über CardDAV geladen. Spätere Aktualisierungen holen nur Änderungen, wenn möglich.\n\nDas Telefonbuch bleibt 7 Tage lang für Offline-Suchen auf diesem Gerät. Nach dem Herunterladen kannst du die tägliche Aktualisierung einschalten.</string>
+    <string name="book_dialog_public">Das öffentliche Telefonbuch wird in Stapeln über CardDAV geladen. Spätere Aktualisierungen holen nur Änderungen, wenn möglich.\n\nDas Telefonbuch bleibt 7 Tage lang für Offline-Suchen auf diesem Gerät. Nach dem Herunterladen kannst du in den Optionen die tägliche Aktualisierung einschalten; sie läuft nur, solange die App geöffnet ist.</string>
     <string name="book_dialog_keep_copy">Deine aktuelle Kopie bleibt verfügbar, bis die Aktualisierung erfolgreich ist.</string>
     <string name="download">Herunterladen</string>
     <string name="refresh">Aktualisieren</string>
@@ -171,7 +170,6 @@
     <string name="notice_download_changed">Das Telefonbuch hat sich während des Downloads geändert. Versuche es erneut.</string>
     <string name="notice_download_failed">Das Telefonbuch konnte nicht heruntergeladen werden. Versuche es erneut.</string>
     <string name="notice_download_storage">Das heruntergeladene Telefonbuch konnte auf diesem Gerät nicht gespeichert werden.</string>
-    <string name="notice_schedule_failed">Die tägliche Aktualisierung konnte auf diesem Gerät nicht geplant werden.</string>
     <string name="notice_my_load_failed">Deine Durchwahlen konnten nicht geladen werden.</string>
     <string name="notice_my_session_expired">Deine Sitzung ist abgelaufen. Melde dich erneut an.</string>
 

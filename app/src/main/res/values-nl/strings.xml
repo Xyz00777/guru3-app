@@ -56,15 +56,15 @@
     <string name="favorites">Favorieten</string>
     <string name="favorites_empty">Tik op een ster om een toestel hier te bewaren.</string>
     <string name="daily_refresh">Dagelijks vernieuwen</string>
-    <string name="daily_refresh_help">Werkt alleen het openbare telefoonboek ongeveer elke 24 uur bij wanneer er verbinding is. Er wordt geen login opgeslagen.</string>
+    <string name="daily_refresh_help">Werkt alleen het openbare telefoonboek ongeveer elke 24 uur bij terwijl de app open en verbonden is. Er wordt geen login opgeslagen.</string>
 
     <!-- Automatische synchronisatie op het startscherm -->
     <string name="sync_last_success">Laatste geslaagde vernieuwing: %1$s</string>
     <string name="sync_no_success">Laatste geslaagde vernieuwing: nog geen</string>
     <string name="sync_last_error">Laatste fout: %1$s</string>
-    <string name="sync_next">Volgende automatische vernieuwing: rond %1$s</string>
-    <string name="sync_next_off">Volgende automatische vernieuwing: uit</string>
-    <string name="sync_timing_note">Android voert dit ongeveer elke 24 uur uit. Het exacte tijdstip is bij benadering.</string>
+    <string name="sync_next">Volgende vernieuwing terwijl de app open is: rond %1$s</string>
+    <string name="sync_next_off">Automatisch vernieuwen terwijl de app open is: uit</string>
+    <string name="sync_timing_note">Werkt alleen terwijl de app open is, ongeveer elke 24 uur wanneer verbonden. Staat er een vernieuwing open terwijl de app dicht is, dan gebeurt die bij het volgende openen.</string>
     <string name="sync_error_network">Netwerkfout</string>
     <string name="sync_error_auth">Login vereist</string>
     <string name="sync_error_layout">Onverwachte telefoonboekinhoud</string>
@@ -75,7 +75,6 @@
     <string name="signed_in_as">Aangemeld als %1$s</string>
     <string name="log_in">Inloggen</string>
     <string name="log_out">Uitloggen</string>
-    <string name="menu_events">Evenementen</string>
     <string name="menu_options">Opties</string>
     <string name="menu_my_extensions">Mijn toestellen</string>
     <string name="menu_download_book">Volledig telefoonboek downloaden</string>
@@ -88,7 +87,7 @@
     <string name="clear_cache_title">Cache wissen?</string>
     <string name="clear_cache_message_public">Opgeslagen zoekpagina’s en het gedownloade telefoonboek voor openbaar gebruik verwijderen? Favorieten blijven staan.</string>
     <string name="clear_cache_daily_note">Dagelijks vernieuwen wordt uitgeschakeld.</string>
-    <string name="help_text">Typ 3 of meer tekens voor automatisch zoeken, of tik op Zoeken voor een kortere term.\n\nWis de zoekopdracht om favorieten en opgeslagen vermeldingen te bekijken. Zonder download hebben offline zoekopdrachten dezelfde term, sortering en pagina nodig. Download het volledige telefoonboek om op het apparaat te zoeken. ‘Cache vernieuwen’ controleert alleen de getoonde pagina online.\n\n‘Nu vernieuwen’ werkt het volledige telefoonboek bij. Openbare contacten worden in batches via CardDAV gedownload. Latere vernieuwingen halen waar mogelijk alleen wijzigingen op.\n\nJe kunt dagelijks vernieuwen inschakelen na het downloaden van het openbare telefoonboek. Het werkt ongeveer elke 24 uur bij wanneer er verbinding is, zonder een login op te slaan.\n\nTik op een ster om een favoriet toe te voegen of te verwijderen. Bij het wissen van de cache blijven favorieten staan. Bij het wisselen van evenement worden ze verwijderd.\n\nIn Opties kun je volledige synchronisatie beperken tot wlan, kiezen wat tikken op een toestel doet, favorietengroepen tonen en de taal wijzigen. Lang indrukken op een toestel kopieert het altijd. Bij Evenementen kun je het telefoonboek van een ander evenement downloaden.\n\nInloggen maakt ‘Mijn toestellen’ beschikbaar. Het openbare telefoonboek, favorieten, downloads en opgeslagen pagina’s blijven beschikbaar terwijl je bent ingelogd. Uitloggen beëindigt alleen de accountsessie.</string>
+    <string name="help_text">Typ 3 of meer tekens voor automatisch zoeken, of tik op Zoeken voor een kortere term.\n\nWis de zoekopdracht om favorieten en opgeslagen vermeldingen te bekijken. Zonder download hebben offline zoekopdrachten dezelfde term, sortering en pagina nodig. Download het volledige telefoonboek om op het apparaat te zoeken. ‘Cache vernieuwen’ controleert alleen de getoonde pagina online.\n\n‘Nu vernieuwen’ werkt het volledige telefoonboek bij. Openbare contacten worden in batches via CardDAV gedownload. Latere vernieuwingen halen waar mogelijk alleen wijzigingen op.\n\nJe kunt dagelijks vernieuwen in Opties inschakelen na het downloaden van het openbare telefoonboek. Terwijl de app open is, werkt het ongeveer elke 24 uur bij wanneer er verbinding is, zonder een login op te slaan. In Opties zie je ook de laatste geslaagde vernieuwing en kun je opgeslagen pagina’s en het gedownloade telefoonboek wissen.\n\nTik op een ster om een favoriet toe te voegen of te verwijderen. Bij het wissen van de cache blijven favorieten staan. Bij het wisselen van evenement worden ze verwijderd.\n\nIn Opties kun je ook volledige synchronisatie beperken tot wlan, kiezen wat tikken op een toestel doet, favorietengroepen tonen en de taal wijzigen. Lang indrukken op een toestel kopieert het altijd. Tik boven aan op de evenementnaam om van evenement te wisselen en het telefoonboek van een ander evenement te downloaden.\n\nInloggen maakt ‘Mijn toestellen’ beschikbaar. Het openbare telefoonboek, favorieten, downloads en opgeslagen pagina’s blijven beschikbaar terwijl je bent ingelogd. Uitloggen beëindigt alleen de accountsessie.</string>
     <string name="impressum_text">Dit is een onofficieel, onafhankelijk project. Het is niet verbonden aan en wordt niet gesteund door EVENTPHONE of GURU3.\n\nOfficiële websites:</string>
 
     <!-- Inloggen en sessie -->
@@ -103,7 +102,7 @@
     <!-- Bevestiging voor downloaden en vernieuwen -->
     <string name="book_download_title">Volledig telefoonboek downloaden?</string>
     <string name="book_refresh_title">Volledig telefoonboek vernieuwen?</string>
-    <string name="book_dialog_public">Het openbare telefoonboek wordt in batches via CardDAV gedownload. Latere vernieuwingen halen waar mogelijk alleen wijzigingen op.\n\nHet telefoonboek blijft 7 dagen op dit apparaat voor offline zoeken. Na het downloaden kun je dagelijks vernieuwen inschakelen.</string>
+    <string name="book_dialog_public">Het openbare telefoonboek wordt in batches via CardDAV gedownload. Latere vernieuwingen halen waar mogelijk alleen wijzigingen op.\n\nHet telefoonboek blijft 7 dagen op dit apparaat voor offline zoeken. Na het downloaden kun je dagelijks vernieuwen inschakelen in Opties; het werkt alleen terwijl de app open is.</string>
     <string name="book_dialog_keep_copy">Je huidige kopie blijft beschikbaar tot het vernieuwen lukt.</string>
     <string name="download">Downloaden</string>
     <string name="refresh">Vernieuwen</string>
@@ -171,7 +170,6 @@
     <string name="notice_download_changed">Het telefoonboek is tijdens het downloaden gewijzigd. Probeer het opnieuw.</string>
     <string name="notice_download_failed">Het telefoonboek kon niet worden gedownload. Probeer het opnieuw.</string>
     <string name="notice_download_storage">Het gedownloade telefoonboek kon niet worden opgeslagen op dit apparaat.</string>
-    <string name="notice_schedule_failed">Dagelijks vernieuwen kon niet worden gepland op dit apparaat.</string>
     <string name="notice_my_load_failed">Je toestellen konden niet worden geladen.</string>
     <string name="notice_my_session_expired">Je sessie is verlopen. Log opnieuw in.</string>
 

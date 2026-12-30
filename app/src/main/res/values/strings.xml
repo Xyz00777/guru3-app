@@ -56,15 +56,15 @@
     <string name="favorites">Favorites</string>
     <string name="favorites_empty">Tap a star to keep an extension here.</string>
     <string name="daily_refresh">Daily refresh</string>
-    <string name="daily_refresh_help">Updates only the public phonebook about every 24 hours when connected. No login is stored.</string>
+    <string name="daily_refresh_help">Updates only the public phonebook about every 24 hours while the app is open and connected. No login is stored.</string>
 
     <!-- Automatic sync summary on the home screen -->
     <string name="sync_last_success">Last successful refresh: %1$s</string>
     <string name="sync_no_success">Last successful refresh: none yet</string>
     <string name="sync_last_error">Last error: %1$s</string>
-    <string name="sync_next">Next automatic refresh: around %1$s</string>
-    <string name="sync_next_off">Next automatic refresh: off</string>
-    <string name="sync_timing_note">Android runs this roughly every 24 hours. The exact time is approximate.</string>
+    <string name="sync_next">Next refresh while open: around %1$s</string>
+    <string name="sync_next_off">Automatic refresh while open: off</string>
+    <string name="sync_timing_note">Runs only while the app is open, about every 24 hours when connected. If due while closed, it refreshes the next time you open the app.</string>
     <string name="sync_error_network">Network error</string>
     <string name="sync_error_auth">Login required</string>
     <string name="sync_error_layout">Unexpected phonebook content</string>
@@ -75,7 +75,6 @@
     <string name="signed_in_as">Signed in as %1$s</string>
     <string name="log_in">Log in</string>
     <string name="log_out">Log out</string>
-    <string name="menu_events">Events</string>
     <string name="menu_options">Options</string>
     <string name="menu_my_extensions">My extensions</string>
     <string name="menu_download_book">Download full phonebook</string>
@@ -88,7 +87,7 @@
     <string name="clear_cache_title">Clear cache?</string>
     <string name="clear_cache_message_public">Delete cached search pages and the downloaded phonebook for public use? Favorites will stay.</string>
     <string name="clear_cache_daily_note">Daily refresh will turn off.</string>
-    <string name="help_text">Type 3 or more characters for automatic search, or press Search for a shorter term.\n\nClear the search to browse favorites and saved entries. Without a download, offline searches need the same term, sorting and page. Download the full phonebook for on-device searches. Refresh cache checks only the displayed page online.\n\nRefresh now updates the full phonebook. Public contacts download in batches via CardDAV. Later updates fetch only changes when possible.\n\nYou can turn on daily refresh after downloading the public phonebook. It updates about every 24 hours when connected, without storing a login.\n\nTap a star to add or remove a favorite. Clearing the cache keeps favorites. Changing events removes them.\n\nIn Options you can limit full sync to WLAN, choose what tapping an extension does, show favorite groups and change the language. Long-pressing an extension always copies it. Events lets you download the phonebook of another event.\n\nSigning in enables My extensions. The public phonebook, favorites, downloads and saved pages remain available while you are signed in. Logging out ends only the account session.</string>
+    <string name="help_text">Type 3 or more characters for automatic search, or press Search for a shorter term.\n\nClear the search to browse favorites and saved entries. Without a download, offline searches need the same term, sorting and page. Download the full phonebook for on-device searches. Refresh cache checks only the displayed page online.\n\nRefresh now updates the full phonebook. Public contacts download in batches via CardDAV. Later updates fetch only changes when possible.\n\nYou can turn on daily refresh in Options after downloading the public phonebook. While the app is open, it updates about every 24 hours when connected, without storing a login. Options also shows the last successful refresh and lets you clear cached pages and the downloaded phonebook.\n\nTap a star to add or remove a favorite. Clearing the cache keeps favorites. Changing events removes them.\n\nIn Options you can also limit full sync to WLAN, choose what tapping an extension does, show favorite groups and change the language. Long-pressing an extension always copies it. Tap the event name at the top to switch events and download another event’s phonebook.\n\nSigning in enables My extensions. The public phonebook, favorites, downloads and saved pages remain available while you are signed in. Logging out ends only the account session.</string>
     <string name="impressum_text">This is an unofficial, independent project. It is not affiliated with or endorsed by EVENTPHONE or GURU3.\n\nOfficial websites:</string>
 
     <!-- Login and session -->
@@ -103,7 +102,7 @@
     <!-- Download and refresh confirmation -->
     <string name="book_download_title">Download full phonebook?</string>
     <string name="book_refresh_title">Refresh full phonebook?</string>
-    <string name="book_dialog_public">The public phonebook downloads in batches via CardDAV. Later refreshes fetch only changes when possible.\n\nThe phonebook stays on this device for 7 days for offline searches. You can turn on daily refresh after downloading.</string>
+    <string name="book_dialog_public">The public phonebook downloads in batches via CardDAV. Later refreshes fetch only changes when possible.\n\nThe phonebook stays on this device for 7 days for offline searches. You can turn on daily refresh in Options after downloading; it runs only while the app is open.</string>
     <string name="book_dialog_keep_copy">Your current copy stays available until the refresh succeeds.</string>
     <string name="download">Download</string>
     <string name="refresh">Refresh</string>
@@ -171,7 +170,6 @@
     <string name="notice_download_changed">The phonebook changed during the download. Try again.</string>
     <string name="notice_download_failed">Couldn’t download the phonebook. Try again.</string>
     <string name="notice_download_storage">Couldn’t save the downloaded phonebook on this device.</string>
-    <string name="notice_schedule_failed">Couldn’t schedule daily refresh on this device.</string>
     <string name="notice_my_load_failed">Couldn’t load your extensions.</string>
     <string name="notice_my_session_expired">Your session expired. Log in again.</string>
 

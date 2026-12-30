@@ -96,15 +96,22 @@ class ScreenTest {
         val library = Library(event = page.event, bookSavedAt = 1234L, bookCount = 42)
         val state = mutableStateOf(SearchUiState(library = library))
         ui.setContent { PhonebookScreen(state.value, actions::add) }
-        reveal(hasText("Refresh now")).performClick()
-        menu("Refresh full phonebook")
-        val daily = reveal(hasText("Daily refresh"))
+        ui.onNodeWithText("Refresh now").assertDoesNotExist()
+        ui.onNodeWithText("Daily refresh").assertDoesNotExist()
+        ui.onNodeWithText("Last successful refresh", substring = true).assertDoesNotExist()
+        menu("Options")
+        ui.onNodeWithTag("syncStatus").performScrollTo().assertExists()
+        ui.onNodeWithText("Refresh now").performScrollTo().performClick()
+        ui.onNodeWithText("Options").assertDoesNotExist()
+        ui.runOnIdle { assertEquals(listOf(Action.RefreshBook), actions) }
+        menu("Options")
+        val daily = ui.onNodeWithTag("dailyRefresh").performScrollTo()
         daily.assertIsOff().performClick()
         ui.runOnIdle {
-            assertEquals(listOf(Action.RefreshBook, Action.RefreshBook, Action.SetDailyRefresh(true)), actions)
+            assertEquals(listOf(Action.RefreshBook, Action.SetDailyRefresh(true)), actions)
             state.value = state.value.copy(dailyRefresh = true, offline = true)
         }
-        daily.assertIsOn().performClick()
+        ui.onNodeWithTag("dailyRefresh").performScrollTo().assertIsOn().performClick()
         ui.runOnIdle { assertEquals(Action.SetDailyRefresh(false), actions.last()) }
     }
 
@@ -113,14 +120,17 @@ class ScreenTest {
         val library = Library(event = page.event, bookSavedAt = 1234L, bookCount = 42)
         val state = mutableStateOf(SearchUiState(library = library, account = "campuser"))
         ui.setContent { PhonebookScreen(state.value, actions::add) }
-        reveal(hasText("Daily refresh")).assertExists()
-        reveal(hasText("Refresh now")).performClick()
+        ui.onNodeWithText("Daily refresh").assertDoesNotExist()
+        ui.onNodeWithText("Refresh now").assertDoesNotExist()
+        ui.onNodeWithTag("eventSwitcher").assertExists()
+        menu("Options")
+        ui.onNodeWithText("Refresh now").performScrollTo().performClick()
         ui.runOnIdle { assertEquals(listOf(Action.RefreshBook), actions) }
 
         state.value = state.value.copy(library = Library(event = page.event))
         actions.clear()
         ui.onNodeWithContentDescription("Phonebook menu").performClick()
-        ui.onNodeWithText("Events").assertExists()
+        ui.onNodeWithText("Events").assertDoesNotExist()
         ui.onNodeWithText("Download full phonebook").performScrollTo().performClick()
         ui.onNodeWithText("CardDAV", substring = true).assertExists()
         ui.onNodeWithText("hundreds of requests", substring = true).assertDoesNotExist()
@@ -144,8 +154,11 @@ class ScreenTest {
     @Test fun offlineBookSupportsLocalSearchButNotDownload() {
         val library = Library(event = page.event, bookSavedAt = 1234L, bookCount = 42)
         ui.setContent { PhonebookScreen(SearchUiState(library = library, offline = true)) {} }
-        ui.onNodeWithText("Full phonebook · 42 extensions", substring = true).assertExists()
-        ui.onNodeWithText("Refresh now").assertIsNotEnabled()
+        ui.onNodeWithText("Full phonebook · 42 extensions", substring = true).assertDoesNotExist()
+        ui.onNodeWithText("Refresh now").assertDoesNotExist()
+        menu("Options")
+        ui.onNodeWithText("Refresh now").performScrollTo().assertIsNotEnabled()
+        ui.onNodeWithText("Close").performClick()
         ui.onNodeWithContentDescription("Phonebook menu").performClick()
         ui.onNodeWithText("Refresh full phonebook").assertIsNotEnabled()
     }
@@ -160,7 +173,10 @@ class ScreenTest {
         reveal(hasContentDescription("Extension 0 0 4 2")).performClick()
         reveal(hasContentDescription("Next page")).performClick()
         ui.onNodeWithContentDescription("Phonebook menu").performClick()
-        ui.onNodeWithText("Clear cache").performClick()
+        ui.onNodeWithText("Events").assertDoesNotExist()
+        ui.onNodeWithText("Clear cache").assertDoesNotExist()
+        ui.onNodeWithText("Options").performClick()
+        ui.onNodeWithTag("optionClearCache").performScrollTo().performClick()
         ui.onNodeWithText("Delete").performClick()
         ui.runOnIdle {
             assertEquals(listOf(Action.Refresh, Action.Dial("0042"), Action.Go(2), Action.ClearCache), actions)
@@ -263,7 +279,7 @@ class ScreenTest {
         val state = mutableStateOf(SearchUiState(
             library = Library(event = "Test Camp", bookSavedAt = 1234L, bookCount = 10)))
         ui.setContent { PhonebookScreen(state.value, actions::add) }
-        menu("Events")
+        ui.onNodeWithTag("eventSwitcher").performClick()
         ui.runOnIdle {
             assertEquals(Action.LoadEvents, actions.single())
             state.value = state.value.copy(eventsBusy = true)
@@ -283,7 +299,7 @@ class ScreenTest {
         ui.onNodeWithText("Current event: Test Camp").assertDoesNotExist()
         ui.runOnIdle { assertEquals(2, actions.size) }
         // Another event explains the replacement and only then downloads.
-        menu("Events")
+        ui.onNodeWithTag("eventSwitcher").performClick()
         ui.runOnIdle { state.value = state.value.copy(events = listOf("Test Camp", "Other Camp")) }
         ui.onNodeWithTag("eventRow-Other Camp").performClick()
         ui.onNodeWithText("Switch to Other Camp?").assertExists()
@@ -301,7 +317,7 @@ class ScreenTest {
         val actions = mutableListOf<Action>()
         val state = mutableStateOf(SearchUiState(library = Library(event = "Test Camp")))
         ui.setContent { PhonebookScreen(state.value, actions::add) }
-        menu("Events")
+        ui.onNodeWithTag("eventSwitcher").performClick()
         ui.runOnIdle { state.value = state.value.copy(events = listOf("Test Camp")) }
         ui.onNodeWithTag("eventRow-Test Camp").performClick()
         ui.onNodeWithText("Download phonebook for Test Camp?").assertExists()
@@ -361,15 +377,18 @@ class ScreenTest {
         val state = mutableStateOf(SearchUiState(library = library, dailyRefresh = true,
             sync = SyncStatus(lastAttempt = 1234L, lastSuccess = 1234L, lastError = Code.NETWORK)))
         ui.setContent { PhonebookScreen(state.value) {} }
-        reveal(hasText("Last successful refresh", substring = true))
-        ui.onNodeWithText("Last error: Network error").assertExists()
-        reveal(hasText("Next automatic refresh: around", substring = true))
-        ui.onNodeWithText("exact time is approximate", substring = true).assertExists()
+        ui.onNodeWithText("Last successful refresh", substring = true).assertDoesNotExist()
+        menu("Options")
+        ui.onNodeWithText("Last successful refresh", substring = true).performScrollTo().assertExists()
+        ui.onNodeWithText("Last error: Network error").performScrollTo().assertExists()
+        ui.onNodeWithText("Next refresh while open: around", substring = true).performScrollTo().assertExists()
+        ui.onNodeWithText("only while the app is open", substring = true).performScrollTo().assertExists()
         ui.runOnIdle { state.value = state.value.copy(dailyRefresh = false) }
-        ui.onNodeWithText("Next automatic refresh: off").assertExists()
+        ui.onNodeWithText("Automatic refresh while open: off").performScrollTo().assertExists()
         ui.runOnIdle { state.value = state.value.copy(account = "campuser") }
-        ui.onNodeWithText("Last successful refresh", substring = true).assertExists()
-        ui.onNodeWithText("Next automatic refresh", substring = true).assertExists()
+        menu("Options")
+        ui.onNodeWithText("Last successful refresh", substring = true).performScrollTo().assertExists()
+        ui.onNodeWithText("Automatic refresh while open", substring = true).performScrollTo().assertExists()
     }
 
     @Test fun myExtensionsForSignedInAccountSupportRetryNumbersAndClose() {
@@ -378,7 +397,8 @@ class ScreenTest {
             account = "campuser", settings = AppSettings(numberAction = NumberAction.SIP)))
         ui.setContent { PhonebookScreen(state.value, actions::add) }
         ui.onNodeWithContentDescription("Phonebook menu").performClick()
-        ui.onNodeWithText("Events").assertExists()
+        ui.onNodeWithText("Events").assertDoesNotExist()
+        ui.onNodeWithText("Clear cache").assertDoesNotExist()
         ui.onNodeWithText("My extensions").performScrollTo().performClick()
         ui.runOnIdle {
             assertEquals(listOf<Action>(Action.ShowMyExtensions), actions)

@@ -1,6 +1,6 @@
 # EVENTPHONE GURU3 · Mobile phonebook
 
-Build one read-only Android Material 3 Compose screen following the mobile GURU3 website’s Bootstrap 4 layout. Only the regular phonebook is in scope. No event picker, editing, other directories, automatic initial downloads or scheduled private sync.
+Build one read-only Android Material 3 Compose screen following the mobile GURU3 website’s Bootstrap 4 layout. Only the regular phonebook is in scope. No editing, other directories, automatic initial downloads or scheduled private sync.
 
 ## Wireframes
 
@@ -70,7 +70,7 @@ Build one read-only Android Material 3 Compose screen following the mobile GURU3
 
 ## Visual treatment
 
-- Use a full-width yellow navbar (#FFD528), charcoal event name (#252522), inverted in dark mode, an original generic handset glyph and a right-aligned outlined hamburger. The hamburger expands a dark panel with search and offline-use help; Back collapses it. Do not copy event artwork or expose unavailable web features.
+- Use a full-width yellow navbar (#FFD528), charcoal event name (#252522), inverted in dark mode, an original generic handset glyph and a right-aligned outlined hamburger. Tapping the event name opens the event selector; the hamburger expands a dark menu panel, and Back collapses it. Do not copy event artwork or expose unavailable web features.
 - Use the **event name from the displayed response**, including cached pages, in both navbar and “Phonebook of …” heading. Without a name, use the launch labels. Never show an event ID.
 - Use a warm #FFFEF9 background, charcoal text, 16 dp gutters and 24 dp gap below navigation. Use system sans, a 32–40 sp medium heading and 16 sp body. Avoid cards, floating actions and pill-shaped fields.
 - Join a white search field and yellow magnifier button with a shared seam and 4 dp outer corners. Show Clear inside the field when populated. Use a high-contrast gold result count and refresh action with subdued save time.
@@ -81,11 +81,11 @@ Build one read-only Android Material 3 Compose screen following the mobile GURU3
 1. **Launch and search:** Never fetch on launch, restore or reconnect. Restore existing state locally only. Trim outer whitespace. For 3+ characters, search 500 ms after the last edit. The magnifier or keyboard Search immediately submits any nonblank term, including 1–2 characters, canceling the timer. Ignore blank submissions. Edits invalidate pending work and hide unrelated results; Clear resets to launch. Ignore late responses.
 2. **Exact-page cache (without a full download):** Start new searches on page 1. Match the submitted term (preserve case and internal spacing), sort column and direction, page, page size and applicable directory/event context. Show a hit without fetching. On a miss request only that page. Save successful responses, including empty results, with event name, totals, paging metadata and timestamp. Never infer results by filtering or combining cached pages.
 3. **Results:** Show the response total, not the visible row count. Tapping a numeric extension opens the system dialer with that number, never places a call. Keep the dialer and star targets separate. If no dialer is available, offer Copy extension.
-4. **Sorting:** Default to Extension ascending. Tap a header to select ascending order or reverse the active column. Show neutral chevrons or the active direction. Request page 1 of that ordering through the same cache rules; never sort only the visible rows. Compact Sort exposes all four columns and both directions.
+4. **Sorting:** Default to Extension ascending. Extensions sort numerically by value and digit length, so the order is 1248, 2103, 13003, 13006 rather than text order. Tap a header to select ascending order or reverse the active column. Show neutral chevrons or the active direction. Request page 1 of that ordering through the same cache rules; never sort only the visible rows. Compact Sort exposes all four columns and both directions.
 5. **Pagination:** Place five joined segments after the table. First, Previous, Next and Last navigate directly to the target page through the cache. The center reports current / total pages. Disable unavailable directions. Scroll to the table heading on success. Never prefetch.
 6. **Refresh cache:** Available only for a displayed page, including empty results. Bypass the cache for that exact search, sort and page only. Keep old data, scroll position and timestamp until success. Disable duplicate refresh, sort and paging during the request. Replace the saved page only on success.
 
-7. **Clear cache:** In the hamburger menu, offer “Clear cache” separately from clearing the search field. Ask “Delete all saved phonebook pages from this device?” with Cancel and Delete actions. After deletion return to launch without fetching.
+7. **Clear cache:** In Options, offer “Clear cache” separately from clearing the search field. Ask “Delete all saved phonebook pages from this device?” with Cancel and Delete actions. After deletion return to launch without fetching.
 
 8. **Home and favorites:** With no query, show the event’s starred entries first, then all other cached extensions alphabetically. Use the newest cached details per extension and label the list as partial. Stars work on either screen without a request, survive page eviction and Clear cache, and reset when a different event is observed.
 
@@ -116,17 +116,17 @@ Use local dates and times. Keep errors inline until resolved or dismissed.
 
 ## 1.3 — Public refresh controls
 
-- Show **Refresh now** next to the full book’s saved time on home. Keep **Refresh cache** next to the active search only. The menu also offers a full refresh. Progress counts contacts.
-- **Daily refresh** is an opt-in switch for a downloaded public phonebook. Keep it operable offline so users can disable it. Clearing public data cancels scheduling.
-- Use the existing progress and cancel UI for foreground requests. Background work runs separately from login and publishes updates to the public library without interrupting typing.
+- Show the full book’s saved time and **Refresh now** in Options. Keep **Refresh cache** next to the active search only. The menu also offers a full refresh. Progress counts contacts.
+- **Daily refresh** is an opt-in switch in Options for a downloaded public phonebook. It runs only while the app is in the foreground, about every 24 hours when connected, and never schedules background work. Keep it operable offline so users can disable it. Clearing public data turns it off.
+- Use the existing progress and cancel UI for foreground requests. Daily refresh shares the sync lock with manual downloads, never runs while the app is closed, and updates the public library without interrupting typing.
 
 
 ## 1.4 — Events, options, groups and languages
 
-- **Events:** opening the event menu loads the dynamic CardDAV list. Never bake event names into the app. Confirm switching because it replaces the active event's local data. Show the current event distinctly.
-- **Options:** separate menu point for WLAN-only full sync, extension tap action (dialer, copy, SIP app), optional favorite groups, and language (system/English/Deutsch/Nederlands). Keep these controls reachable at compact widths and 200% text. Long-press copy remains available regardless of tap setting.
-- **Sync status:** beneath the public full-book summary show last successful refresh, approximate next automatic refresh when enabled, and any failure. Do not imply exact timing; Android schedules jobs with flex.
+- **Events:** tapping the event name in the top-left navbar opens the event selector and loads the dynamic CardDAV list. Never bake event names into the app. Confirm switching because it replaces the active event's local data. Show the current event distinctly.
+- **Options:** separate menu point for the public full-book status and refresh controls, daily refresh, Clear cache, WLAN-only full sync, extension tap action (dialer, copy, SIP app), optional favorite groups, and language (system/English/Deutsch/Nederlands). Keep these controls reachable at compact widths and 200% text. Long-press copy remains available regardless of tap setting.
+- **Sync status:** in Options, beneath the public full-book summary, show last successful refresh, approximate next refresh while open when enabled, and any failure. Make clear that automatic refresh runs only while the app is open and catches up next time it opens if due.
 - **Favorite groups:** optional. Home shows group filter chips and a per-favorite group editor; ungrouped favorites remain available. Clear keeps groups with favorites; switching event removes them.
-- **My extensions:** signed-in-only menu destination with loading/error/empty/list states grouped by event, showing listed-in-phonebook status and obeying the number action setting. Signing in leaves the public phonebook, events, favorites and downloads in place; Events stays available while signed in.
+- **My extensions:** signed-in-only menu destination with loading/error/empty/list states grouped by event, showing listed-in-phonebook status and obeying the number action setting. Signing in leaves the public phonebook, event selector, favorites and downloads in place.
 - **Localization:** every visible label uses resources; ship complete English, German and Dutch strings. Dates follow the selected locale. Unknown dynamic message codes remain readable rather than disappearing.
 - **Copy/SIP:** copying puts the extension on the clipboard and confirms with a toast. SIP opens a chooser for `sip:` applications (e.g. Linphone if installed); missing handlers offer copy. Never call directly.

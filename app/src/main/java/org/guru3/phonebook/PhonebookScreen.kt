@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Phone
@@ -64,7 +65,6 @@ private val yellow = Color(0xFFFFD528)
 private val controlShape = RoundedCornerShape(4.dp)
 private val columns = listOf("extension", "name", "type", "location")
 private val widths = listOf(1.25f, 2f, 1f, 1.65f)
-private const val dayMillis = 24L * 60L * 60L * 1000L
 private const val maxGroupLength = 40
 
 private val LocalStrings = staticCompositionLocalOf<Context> {
@@ -197,20 +197,8 @@ private fun PhonebookContent(state: SearchUiState, onAction: (Action) -> Unit) {
                             Spacer(Modifier.height(16.dp))
                             QueryField(state.query, width < 330, onAction)
                             Spacer(Modifier.height(12.dp))
-                            val bookTime = library.bookSavedAt
-                            if (bookTime != null) {
-                                val saved = localDateTime(bookTime)
-                                if (home) {
-                                    BookSummary(library.bookCount, saved, tiny, canDownload, requestBook)
-                                } else {
-                                    SectionHint(localString(R.string.section_search_hint))
-                                }
-                            }
-                            if (home && (hasBook || state.dailyRefresh)) {
-                                DailyRefresh(state.dailyRefresh, !state.accountBusy, onAction)
-                            }
-                            if (home && hasBook) {
-                                SyncSummary(state.sync, state.dailyRefresh)
+                            if (!home && library.bookSavedAt != null) {
+                                SectionHint(localString(R.string.section_search_hint))
                             }
                             if (page == null && enabled && state.error == null && (!home || library.entries.isEmpty() && favorites.isEmpty())) {
                                 Text(localString(R.string.type_to_search_hint),
@@ -340,7 +328,6 @@ private fun noticeText(notice: UiNotice): String = when (notice.code) {
     Code.DOWNLOAD_CHANGED -> localString(R.string.notice_download_changed)
     Code.DOWNLOAD_FAILED -> localString(R.string.notice_download_failed)
     Code.DOWNLOAD_STORAGE -> localString(R.string.notice_download_storage)
-    Code.SCHEDULE_FAILED -> localString(R.string.notice_schedule_failed)
     Code.MY_LOAD_FAILED -> localString(R.string.notice_my_load_failed)
     Code.MY_SESSION_EXPIRED -> localString(R.string.notice_my_session_expired)
     else -> notice.code
@@ -403,8 +390,9 @@ private fun SyncSummary(sync: SyncStatus, dailyRefresh: Boolean) {
     val success = if (successTime != null) localDateTime(successTime) else null
     val errorCode = sync.lastError
     val error = if (errorCode != null) syncErrorText(errorCode) else null
-    val base = sync.lastSuccess ?: sync.lastAttempt
-    val next = if (dailyRefresh && base != null) localDateTime(base + dayMillis) else null
+    val base = listOfNotNull(sync.lastSuccess, sync.lastAttempt).maxOrNull()
+    val next = if (dailyRefresh && base != null)
+        localDateTime(base + DAILY_REFRESH_INTERVAL_MS) else null
     Column(Modifier.fillMaxWidth().padding(top = 10.dp).testTag("syncStatus")) {
         Text(
             if (success != null) localString(R.string.sync_last_success, success)
@@ -584,8 +572,23 @@ private fun Navbar(event: String, state: SearchUiState, canDownload: Boolean, re
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(Icons.Default.Phone, null)
-            Text(title, Modifier.weight(1f).padding(horizontal = 8.dp),
-                fontSize = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(
+                Modifier.weight(1f).heightIn(min = 48.dp).clip(controlShape)
+                    .clickable(enabled = !state.accountBusy, role = Role.Button,
+                        onClickLabel = localString(R.string.events_choose, title)) {
+                        focus.clearFocus()
+                        menu = false
+                        action(Action.LoadEvents)
+                        panel = Panel.Events
+                    }
+                    .testTag("eventSwitcher")
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(title, Modifier.weight(1f),
+                    fontSize = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Icon(Icons.Default.ArrowDropDown, null, tint = ink)
+            }
             if (state.offline) {
                 Text(localString(R.string.offline), Modifier.background(ink, controlShape)
                     .padding(horizontal = 6.dp, vertical = 3.dp).semantics { liveRegion = LiveRegionMode.Polite },
@@ -615,8 +618,6 @@ private fun Navbar(event: String, state: SearchUiState, canDownload: Boolean, re
                     }
                     DropdownMenuItem(text = { Text(localString(R.string.menu_options), color = Color.White) },
                         onClick = { menu = false; panel = Panel.Options })
-                    DropdownMenuItem(text = { Text(localString(R.string.menu_events), color = Color.White) },
-                        onClick = { menu = false; action(Action.LoadEvents); panel = Panel.Events })
                     if (state.account == null) {
                         val loginEnabled = !state.offline && state.download == null
                         DropdownMenuItem(text = { Text(localString(R.string.log_in), color = itemColor(loginEnabled)) },
@@ -629,9 +630,6 @@ private fun Navbar(event: String, state: SearchUiState, canDownload: Boolean, re
                             menu = false
                             requestBook()
                         })
-                    val clearEnabled = state.download == null
-                    DropdownMenuItem(text = { Text(localString(R.string.menu_clear_cache), color = itemColor(clearEnabled)) },
-                        enabled = clearEnabled, onClick = { menu = false; panel = Panel.Clear })
                     DropdownMenuItem(text = { Text(localString(R.string.menu_help), color = Color.White) },
                         onClick = { menu = false; panel = Panel.Help })
                     DropdownMenuItem(text = { Text(localString(R.string.menu_impressum), color = Color.White) },
@@ -646,7 +644,8 @@ private fun Navbar(event: String, state: SearchUiState, canDownload: Boolean, re
             enabled = !state.offline && !state.accountBusy, action = action)
         Panel.Events -> EventsDialog(state, close = { panel = null },
             prompt = { target -> panel = null; eventPrompt = target }, action = action)
-        Panel.Options -> OptionsDialog(state, close = { panel = null }, action = action)
+        Panel.Options -> OptionsDialog(state, canDownload, close = { panel = null },
+            clear = { panel = Panel.Clear }, action = action)
         Panel.MyExtensions -> MyExtensionsDialog(state,
             close = { panel = null; action(Action.HideMyExtensions) }, action = action)
         Panel.Clear, Panel.Help, Panel.Impressum -> InfoDialog(activePanel, state, close = { panel = null }, action = action)
@@ -791,13 +790,42 @@ private fun EventDownloadDialog(event: String, switching: Boolean, enabled: Bool
 }
 
 @Composable
-private fun OptionsDialog(state: SearchUiState, close: () -> Unit, action: (Action) -> Unit) {
+private fun OptionsDialog(
+    state: SearchUiState,
+    canDownload: Boolean,
+    close: () -> Unit,
+    clear: () -> Unit,
+    action: (Action) -> Unit
+) {
     val settings = state.settings
+    val library = state.library
+    val bookSavedAt = library.bookSavedAt
     AlertDialog(
         onDismissRequest = close,
         title = { Text(localString(R.string.options_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                OptionHeading(localString(R.string.phonebook))
+                if (bookSavedAt != null) {
+                    BookSummary(library.bookCount, localDateTime(bookSavedAt), true, canDownload) {
+                        close()
+                        action(Action.RefreshBook)
+                    }
+                }
+                if (bookSavedAt != null || state.dailyRefresh) {
+                    DailyRefresh(state.dailyRefresh, !state.accountBusy, action)
+                }
+                if (bookSavedAt != null) {
+                    SyncSummary(state.sync, state.dailyRefresh)
+                }
+                TextButton(
+                    onClick = clear,
+                    enabled = state.download == null && !state.accountBusy,
+                    modifier = Modifier.testTag("optionClearCache")
+                ) {
+                    Text(localString(R.string.menu_clear_cache))
+                }
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 SwitchRow(
                     title = localString(R.string.options_wifi_title),
                     help = localString(R.string.options_wifi_help),
@@ -920,10 +948,13 @@ private fun MyExtensionsDialog(state: SearchUiState, close: () -> Unit, action: 
                 if (list != null) {
                     val grouped = list.groupBy { it.event }
                     grouped.forEach { (eventName, items) ->
+                        val ordered = items.sortedWith(Comparator { first, second ->
+                            compareExtensions(first.entry.extension, second.entry.extension)
+                        })
                         Text(eventName, Modifier.padding(top = 10.dp, bottom = 2.dp).semantics { heading() },
                             style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary)
-                        items.forEachIndexed { index, own ->
+                        ordered.forEachIndexed { index, own ->
                             OwnExtensionRow(own, state.settings.numberAction, index % 2 == 0, action)
                             HorizontalDivider()
                         }
