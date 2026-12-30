@@ -22,6 +22,7 @@ Unofficial native Android client for the public [EVENTPHONE GURU3 phonebook](htt
 - Optional full public phonebook download and incremental updates via official CardDAV.
 - Favorites, optional favorite groups, sorting, pagination and tap-to-dial / copy / SIP-app actions.
 - Dynamic event selector and read-only “My extensions” for signed-in accounts.
+- Public phonebook, favorites, downloads and event switching stay available while signed in.
 - English, German and Dutch interface.
 - Light and dark themes; Android 8.0 or newer.
 

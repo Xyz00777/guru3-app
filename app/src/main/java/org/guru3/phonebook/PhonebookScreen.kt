@@ -121,13 +121,13 @@ private fun PhonebookContent(state: SearchUiState, onAction: (Action) -> Unit) {
         val library = state.library
         val hasBook = library.bookSavedAt != null
         val canDownload = !state.offline && state.download == null && !state.accountBusy
-        var confirmBook by remember(state.account, state.accountBusy, hasBook) { mutableStateOf(false) }
+        var confirmBook by remember(state.accountBusy, hasBook) { mutableStateOf(false) }
         val requestBook: () -> Unit = {
-            if (hasBook && state.account == null) onAction(Action.RefreshBook)
+            if (hasBook) onAction(Action.RefreshBook)
             else confirmBook = true
         }
         if (confirmBook) {
-            BookDialog(hasBook, state.account == null, canDownload, { confirmBook = false }, onAction)
+            BookDialog(hasBook, canDownload, { confirmBook = false }, onAction)
         }
         var groupTarget by remember(library.event) { mutableStateOf<Entry?>(null) }
         val target = groupTarget
@@ -206,10 +206,10 @@ private fun PhonebookContent(state: SearchUiState, onAction: (Action) -> Unit) {
                                     SectionHint(localString(R.string.section_search_hint))
                                 }
                             }
-                            if (home && state.account == null && (hasBook || state.dailyRefresh)) {
+                            if (home && (hasBook || state.dailyRefresh)) {
                                 DailyRefresh(state.dailyRefresh, !state.accountBusy, onAction)
                             }
-                            if (home && state.account == null && hasBook) {
+                            if (home && hasBook) {
                                 SyncSummary(state.sync, state.dailyRefresh)
                             }
                             if (page == null && enabled && state.error == null && (!home || library.entries.isEmpty() && favorites.isEmpty())) {
@@ -527,7 +527,7 @@ private fun SessionStatus(state: SearchUiState, action: (Action) -> Unit) {
         .padding(horizontal = 16.dp)
     val progress = state.download
     if (progress != null) {
-        val unit = localString(if (state.account == null) R.string.unit_contacts else R.string.unit_pages)
+        val unit = localString(R.string.unit_contacts)
         val status = localString(if (state.library.bookSavedAt == null) R.string.downloading else R.string.refreshing_book)
         val text = if (progress.pages == 0) localString(R.string.progress_start, status)
         else localString(R.string.progress_count, status, progress.loaded, progress.pages, unit)
@@ -615,10 +615,8 @@ private fun Navbar(event: String, state: SearchUiState, canDownload: Boolean, re
                     }
                     DropdownMenuItem(text = { Text(localString(R.string.menu_options), color = Color.White) },
                         onClick = { menu = false; panel = Panel.Options })
-                    if (state.account == null) {
-                        DropdownMenuItem(text = { Text(localString(R.string.menu_events), color = Color.White) },
-                            onClick = { menu = false; action(Action.LoadEvents); panel = Panel.Events })
-                    }
+                    DropdownMenuItem(text = { Text(localString(R.string.menu_events), color = Color.White) },
+                        onClick = { menu = false; action(Action.LoadEvents); panel = Panel.Events })
                     if (state.account == null) {
                         val loginEnabled = !state.offline && state.download == null
                         DropdownMenuItem(text = { Text(localString(R.string.log_in), color = itemColor(loginEnabled)) },
@@ -659,7 +657,7 @@ private fun Navbar(event: String, state: SearchUiState, canDownload: Boolean, re
         EventDownloadDialog(
             event = pending,
             switching = pending != state.library.event,
-            enabled = !state.offline && state.download == null && !state.accountBusy && state.account == null,
+            enabled = !state.offline && state.download == null && !state.accountBusy,
             dismiss = { eventPrompt = null },
             action = action
         )
@@ -675,9 +673,8 @@ private fun InfoDialog(panel: Panel, state: SearchUiState, close: () -> Unit, ac
         Panel.Impressum -> localString(R.string.menu_impressum)
         else -> ""
     }
-    val session = state.account != null
-    val dailyNote = if (!session && state.dailyRefresh) " " + localString(R.string.clear_cache_daily_note) else ""
-    val clearMessage = localString(if (session) R.string.clear_cache_message_session else R.string.clear_cache_message_public) + dailyNote
+    val dailyNote = if (state.dailyRefresh) " " + localString(R.string.clear_cache_daily_note) else ""
+    val clearMessage = localString(R.string.clear_cache_message_public) + dailyNote
     AlertDialog(
         onDismissRequest = close,
         title = { Text(title) },
@@ -978,10 +975,10 @@ private fun OwnExtensionRow(own: OwnExtension, numberAction: NumberAction, strip
 }
 
 @Composable
-private fun BookDialog(refresh: Boolean, isPublic: Boolean, enabled: Boolean, close: () -> Unit, action: (Action) -> Unit) {
+private fun BookDialog(refresh: Boolean, enabled: Boolean, close: () -> Unit, action: (Action) -> Unit) {
     val verb = localString(if (refresh) R.string.refresh else R.string.download)
     val keepCopy = if (refresh) " " + localString(R.string.book_dialog_keep_copy) else ""
-    val message = localString(if (isPublic) R.string.book_dialog_public else R.string.book_dialog_private) + keepCopy
+    val message = localString(R.string.book_dialog_public) + keepCopy
     AlertDialog(
         onDismissRequest = close,
         title = { Text(localString(if (refresh) R.string.book_refresh_title else R.string.book_download_title)) },

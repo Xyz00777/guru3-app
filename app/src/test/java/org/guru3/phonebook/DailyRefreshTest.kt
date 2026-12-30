@@ -144,7 +144,9 @@ class DailyRefreshTest {
         }
         val directory = Directory(cache, catalog, account)
         assertEquals(listOf("Camp", "Other"), directory.events())
-        assertEquals(listOf(OwnExtension("Camp", entry, true)), directory.ownExtensions())
+        val session = directory.login("tester", "example")
+        assertEquals(listOf(OwnExtension("Camp", entry, true)), session.ownExtensions())
+        session.logout(online = true)
 
         val plainSource = object : PhonebookSource {
             override suspend fun fetch(key: SearchKey): PhonebookPage = error("Unexpected search")
@@ -155,8 +157,8 @@ class DailyRefreshTest {
             fail("Events require a catalog sync")
         } catch (_: IOException) { }
         try {
-            plainDirectory.ownExtensions()
-            fail("Own extensions require an account source")
+            plainDirectory.login("tester", "example")
+            fail("Account session requires an account source")
         } catch (_: IOException) { }
     }
 

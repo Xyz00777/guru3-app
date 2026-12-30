@@ -52,7 +52,7 @@ class OptionsTest {
         }
     }
     private val directory = Directory(cache, sync, source)
-    private val model = PhonebookViewModel(directory, schedule, store) { FakeCache() }
+    private val model = PhonebookViewModel(directory, schedule, store)
 
     @Before fun setup() = Dispatchers.setMain(StandardTestDispatcher())
     @After fun teardown() = Dispatchers.resetMain()
@@ -156,5 +156,7 @@ class OptionsTest {
         advanceUntilIdle()
         assertNull(model.state.value.myExtensions)
         assertNull(model.state.value.account)
+        assertEquals("Example Camp", model.state.value.library.event)
+        assertEquals(listOf(entry), model.state.value.library.favorites)
     }
 }

@@ -215,31 +215,45 @@ class LiveSourceTest {
         }
     }
 
-    @Test fun authenticatedDownloadAndOfflineSearchUseOnlyTheSession() {
+    @Test fun accountSessionLeavesPublicPhonebookUsableWithoutSessionCookies() {
         MockWebServer().use { server ->
             server.enqueue(loginForm())
             server.enqueue(signedIn("test-session"))
-            server.enqueue(MockResponse().setBody(html(21, (1..20).joinToString("") { row("$it") }, "1 / 2")))
-            server.enqueue(MockResponse().setBody(html(21, row("0021", "Gallery"), "2 / 2")))
+            server.enqueue(MockResponse().setBody(ownPage(listOf(
+                "Test Camp" to ownRow("0007", "Desk", "DECT", true)
+            ))))
+            server.enqueue(MockResponse().setBody(html()))
             server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "/"))
             val public = FakeCache()
             val guest = Directory(public, LiveSource(server.url("/event.php/phonebook")))
             runBlocking {
-                val session = guest.login("tester", "example") { FakeCache() }
-                assertEquals(21, session.download {}.entries.size)
-                assertEquals("0021", session.lookup(SearchKey("gallery"), false, true).entries.single().extension)
+                val session = guest.login("tester", "example")
+                assertEquals(listOf(
+                    OwnExtension("Test Camp", Entry("0007", "Desk", "DECT", ""), true)
+                ), session.ownExtensions())
+                val page = guest.lookup(key, refresh = false, offline = false)
+                assertEquals("0007", page.entries.single().extension)
+                assertEquals("Test & Camp", public.library().event)
+                assertEquals(listOf("0007"), public.library().entries.map { it.extension })
+                session.logout(online = true)
                 assertNull(public.book())
-                session.logout()
+                assertEquals(listOf("0007"), public.library().entries.map { it.extension })
             }
             assertEquals(5, server.requestCount)
             repeat(2) { server.takeRequest() }
-            for (page in 1..2) {
-                val request = server.takeRequest()
-                assertEquals("", request.requestUrl!!.queryParameter("q"))
-                assertEquals("$page", request.requestUrl!!.queryParameter("page"))
-                assertTrue(request.getHeader("Cookie")!!.contains("sessionid=test-session"))
-            }
-            assertEquals("/accounts/logout/", server.takeRequest().path)
+            val own = server.takeRequest()
+            assertEquals("GET", own.method)
+            assertEquals("/extension/my", own.path)
+            assertTrue(own.getHeader("Cookie")!!.contains("sessionid=test-session"))
+            val publicRequest = server.takeRequest()
+            assertEquals("GET", publicRequest.method)
+            assertEquals("/event.php/phonebook", publicRequest.requestUrl!!.encodedPath)
+            assertEquals("desk", publicRequest.requestUrl!!.queryParameter("q"))
+            assertNull(publicRequest.getHeader("Cookie"))
+            val logout = server.takeRequest()
+            assertEquals("POST", logout.method)
+            assertEquals("/accounts/logout/", logout.path)
+            assertTrue(logout.getHeader("Cookie")!!.contains("sessionid=test-session"))
         }
     }
 

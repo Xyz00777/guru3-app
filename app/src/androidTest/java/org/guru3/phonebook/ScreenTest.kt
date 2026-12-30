@@ -108,24 +108,37 @@ class ScreenTest {
         ui.runOnIdle { assertEquals(Action.SetDailyRefresh(false), actions.last()) }
     }
 
-    @Test fun signedInBookRefreshNeedsConfirmationAndCountsPages() {
+    @Test fun signedInUsesPublicDownloadAndKeepsPublicControls() {
         val actions = mutableListOf<Action>()
         val library = Library(event = page.event, bookSavedAt = 1234L, bookCount = 42)
         val state = mutableStateOf(SearchUiState(library = library, account = "campuser"))
         ui.setContent { PhonebookScreen(state.value, actions::add) }
-        ui.onNodeWithText("Daily refresh").assertDoesNotExist()
+        reveal(hasText("Daily refresh")).assertExists()
         reveal(hasText("Refresh now")).performClick()
-        ui.onNodeWithText("hundreds of requests", substring = true).assertExists()
-        ui.onNodeWithText("Cancel").performClick()
-        menu("Refresh full phonebook")
-        ui.runOnIdle { assertEquals(0, actions.size) }
-        ui.onNodeWithText("Refresh").performClick()
+        ui.runOnIdle { assertEquals(listOf(Action.RefreshBook), actions) }
+
+        state.value = state.value.copy(library = Library(event = page.event))
+        actions.clear()
+        ui.onNodeWithContentDescription("Phonebook menu").performClick()
+        ui.onNodeWithText("Events").assertExists()
+        ui.onNodeWithText("Download full phonebook").performScrollTo().performClick()
+        ui.onNodeWithText("CardDAV", substring = true).assertExists()
+        ui.onNodeWithText("hundreds of requests", substring = true).assertDoesNotExist()
+        ui.onNodeWithText("Download").performClick()
         ui.runOnIdle {
-            assertEquals(listOf(Action.RefreshBook), actions)
+            assertEquals(listOf(Action.DownloadBook), actions)
             state.value = state.value.copy(download = DownloadProgress(4, 300))
         }
-        ui.onNodeWithText("4 / 300 pages", substring = true).assertIsDisplayed()
-        ui.onNodeWithText("Refresh now").assertIsNotEnabled()
+        ui.onNodeWithText("4 / 300 contacts", substring = true).assertIsDisplayed()
+    }
+
+    @Test fun signedInHomeKeepsFavoritesAndPublicPhonebook() {
+        val favorite = Entry("0042", "Public desk", "DECT", "Hall")
+        val library = Library(event = "40C3", entries = listOf(favorite), favorites = listOf(favorite))
+        ui.setContent { PhonebookScreen(SearchUiState(library = library, account = "campuser")) {} }
+        ui.onNodeWithText("Phonebook of 40C3").assertExists()
+        reveal(hasText("Favorites"))
+        reveal(hasContentDescription("Remove 0042 from favorites")).assertIsOn()
     }
 
     @Test fun offlineBookSupportsLocalSearchButNotDownload() {
@@ -355,8 +368,8 @@ class ScreenTest {
         ui.runOnIdle { state.value = state.value.copy(dailyRefresh = false) }
         ui.onNodeWithText("Next automatic refresh: off").assertExists()
         ui.runOnIdle { state.value = state.value.copy(account = "campuser") }
-        ui.onNodeWithText("Last successful refresh", substring = true).assertDoesNotExist()
-        ui.onNodeWithText("Next automatic refresh", substring = true).assertDoesNotExist()
+        ui.onNodeWithText("Last successful refresh", substring = true).assertExists()
+        ui.onNodeWithText("Next automatic refresh", substring = true).assertExists()
     }
 
     @Test fun myExtensionsForSignedInAccountSupportRetryNumbersAndClose() {
@@ -365,7 +378,7 @@ class ScreenTest {
             account = "campuser", settings = AppSettings(numberAction = NumberAction.SIP)))
         ui.setContent { PhonebookScreen(state.value, actions::add) }
         ui.onNodeWithContentDescription("Phonebook menu").performClick()
-        ui.onNodeWithText("Events").assertDoesNotExist()
+        ui.onNodeWithText("Events").assertExists()
         ui.onNodeWithText("My extensions").performScrollTo().performClick()
         ui.runOnIdle {
             assertEquals(listOf<Action>(Action.ShowMyExtensions), actions)

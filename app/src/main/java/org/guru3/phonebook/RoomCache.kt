@@ -216,25 +216,14 @@ private const val WEEK_MS = 7L * 24 * 60 * 60 * 1000
 private val byName = compareBy<Entry, String>(String.CASE_INSENSITIVE_ORDER) { it.name }
     .thenBy { it.extension }
 
-class RoomCache private constructor(
+class RoomCache internal constructor(
     private val db: CacheDatabase,
-    private val now: () -> Long,
-    private val ownsDatabase: Boolean
+    private val now: () -> Long
 ) : PageCache {
-    internal constructor(db: CacheDatabase, now: () -> Long) : this(db, now, false)
     constructor(context: Context) : this(CacheDatabase.get(context), System::currentTimeMillis)
 
-    companion object {
-        fun privateSession(context: Context): RoomCache = RoomCache(
-            Room.inMemoryDatabaseBuilder(context.applicationContext, CacheDatabase::class.java).build(),
-            System::currentTimeMillis,
-            ownsDatabase = true
-        )
-    }
-
-    override fun close() {
-        if (ownsDatabase) db.close()
-    }
+    // The public cache database is shared by the activity and daily refresh service.
+    override fun close() {}
 
     private val dao = db.cacheDao()
 

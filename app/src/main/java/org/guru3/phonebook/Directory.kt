@@ -32,6 +32,12 @@ interface AccountSource {
     suspend fun ownExtensions(): List<OwnExtension> = throw IOException()
 }
 
+interface AccountSession {
+    suspend fun ownExtensions(): List<OwnExtension>
+    suspend fun logout(online: Boolean)
+    fun discard()
+}
+
 fun interface BookSync {
     suspend fun sync(event: String, previous: Book?, report: (DownloadProgress) -> Unit): Book
 }
@@ -50,26 +56,29 @@ class Directory(
     val backgroundUpdates = updates.asSharedFlow()
     private var generation = 0L
 
-    suspend fun login(username: String, password: String, privateCache: () -> PageCache): Directory {
+    suspend fun login(username: String, password: String): AccountSession {
         val account = source as? AccountSource ?: throw IOException()
         val authenticated = account.login(username, password)
-        return Directory(privateCache(), authenticated)
+        val accountApi = authenticated as? AccountSource
+        return object : AccountSession {
+            override suspend fun ownExtensions(): List<OwnExtension> =
+                accountApi?.ownExtensions() ?: throw IOException()
+
+            override suspend fun logout(online: Boolean) {
+                try {
+                    if (online) authenticated.logout()
+                } finally {
+                    authenticated.discardSession()
+                }
+            }
+
+            override fun discard() { authenticated.discardSession() }
+        }
     }
 
     fun close() {
         source.discardSession()
         cache.close()
-    }
-
-    suspend fun logout(online: Boolean = true) {
-        try {
-            if (online) source.logout()
-        } finally {
-            source.discardSession()
-            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
-                lock.withLock { cache.close() }
-            }
-        }
     }
 
     suspend fun download(report: (DownloadProgress) -> Unit): Book =
@@ -97,9 +106,6 @@ class Directory(
 
     suspend fun events(): List<String> =
         (sync as? EventCatalog)?.events() ?: throw IOException()
-
-    suspend fun ownExtensions(): List<OwnExtension> =
-        (source as? AccountSource)?.ownExtensions() ?: throw IOException()
 
     suspend fun setFavoriteGroup(event: String, entry: Entry, group: String) = lock.withLock {
         cache.setFavoriteGroup(event, entry.extension, group)

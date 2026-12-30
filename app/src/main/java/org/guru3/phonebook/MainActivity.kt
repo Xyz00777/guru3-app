@@ -35,7 +35,7 @@ class MainActivity : ComponentActivity() {
             initializer {
                 val app = applicationContext
                 PhonebookViewModel(PublicDirectory.get(app), DailySchedule(app, settingsStore),
-                    settingsStore) { RoomCache.privateSession(app) }
+                    settingsStore)
             }
         }
     }
@@ -73,7 +73,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         lifecycleScope.launch {
             PublicDirectory.get(applicationContext).backgroundUpdates.collect {
-                if (model.state.value.account == null) model.reloadLocal()
+                model.reloadLocal()
             }
         }
         enableEdgeToEdge()

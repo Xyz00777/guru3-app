@@ -112,12 +112,12 @@ Use local dates and times. Keep errors inline until resolved or dismissed.
 
 - **Impressum** explains the unofficial status and links to the official EVENTPHONE and GURU3 sites in the browser.
 - **Download full phonebook** requires confirmation of request volume and retention. Keep page progress and Cancel visible above scrolling results. On completion, display the event, timestamp, count and local search status. Clear cache removes the download too.
-- **Log in** opens a screenshot-protected username and masked password dialog with destination and retention information. Replace it with the account name and **Log out** once signed in. Keep account notices dismissible and session data separate from public data.
+- **Log in** opens a screenshot-protected username and masked password dialog with destination and retention information. Replace it with the account name and **Log out** once signed in. Keep account notices dismissible. The account session stores only in-memory cookies for My extensions; the public phonebook, events, favorites, downloads and saved pages remain available and unchanged while signed in.
 
 ## 1.3 — Public refresh controls
 
-- Show **Refresh now** next to the full book’s saved time on home. Keep **Refresh cache** next to the active search only. The menu also offers a full refresh. Public progress counts contacts, signed-in progress counts pages.
-- **Daily refresh** is an opt-in switch for a downloaded public phonebook. Keep it operable offline so users can disable it. Clearing public data cancels scheduling; private books never show this switch.
+- Show **Refresh now** next to the full book’s saved time on home. Keep **Refresh cache** next to the active search only. The menu also offers a full refresh. Progress counts contacts.
+- **Daily refresh** is an opt-in switch for a downloaded public phonebook. Keep it operable offline so users can disable it. Clearing public data cancels scheduling.
 - Use the existing progress and cancel UI for foreground requests. Background work runs separately from login and publishes updates to the public library without interrupting typing.
 
 
@@ -127,6 +127,6 @@ Use local dates and times. Keep errors inline until resolved or dismissed.
 - **Options:** separate menu point for WLAN-only full sync, extension tap action (dialer, copy, SIP app), optional favorite groups, and language (system/English/Deutsch/Nederlands). Keep these controls reachable at compact widths and 200% text. Long-press copy remains available regardless of tap setting.
 - **Sync status:** beneath the public full-book summary show last successful refresh, approximate next automatic refresh when enabled, and any failure. Do not imply exact timing; Android schedules jobs with flex.
 - **Favorite groups:** optional. Home shows group filter chips and a per-favorite group editor; ungrouped favorites remain available. Clear keeps groups with favorites; switching event removes them.
-- **My extensions:** signed-in-only menu destination with loading/error/empty/list states grouped by event, showing listed-in-phonebook status and obeying the number action setting.
+- **My extensions:** signed-in-only menu destination with loading/error/empty/list states grouped by event, showing listed-in-phonebook status and obeying the number action setting. Signing in leaves the public phonebook, events, favorites and downloads in place; Events stays available while signed in.
 - **Localization:** every visible label uses resources; ship complete English, German and Dutch strings. Dates follow the selected locale. Unknown dynamic message codes remain readable rather than disappearing.
 - **Copy/SIP:** copying puts the extension on the clipboard and confirms with a toast. SIP opens a chooser for `sip:` applications (e.g. Linphone if installed); missing handlers offer copy. Never call directly.

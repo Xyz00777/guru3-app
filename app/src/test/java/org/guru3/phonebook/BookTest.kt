@@ -36,7 +36,7 @@ class BookTest {
         }
     }
     private val directory = Directory(cache, source)
-    private val model = PhonebookViewModel(directory) { FakeCache() }
+    private val model = PhonebookViewModel(directory)
 
     @Before fun setup() = Dispatchers.setMain(StandardTestDispatcher())
     @After fun teardown() = Dispatchers.resetMain()
@@ -88,27 +88,42 @@ class BookTest {
         assertNull(cache.book())
     }
 
-    @Test fun accountDoesNotLeakIntoPublicCache() = runTest {
-        cache.saveBook(Book("Public", entries, 100))
+    @Test fun loginKeepsPublicLibraryFavoritesAndDownload() = runTest {
+        val favorite = entries.first()
+        cache.saveBook(Book("Test", entries, 100))
+        cache.toggleFavorite("Test", favorite)
         model.loadLibrary()
+        advanceUntilIdle()
+        assertEquals(listOf(favorite), model.state.value.library.favorites)
         model.handle(Action.Login("tester", "bad"))
         advanceUntilIdle()
         assertNull(model.state.value.account)
         assertEquals(42, model.state.value.library.bookCount)
+        assertEquals(listOf(favorite), model.state.value.library.favorites)
         model.handle(Action.Login("tester", "ok"))
         advanceUntilIdle()
         assertEquals("tester", model.state.value.account)
-        assertEquals(Library(), model.state.value.library)
-        model.handle(Action.Edit("desk"))
+        assertEquals("Test", model.state.value.library.event)
+        assertEquals(42, model.state.value.library.bookCount)
+        assertEquals(listOf(favorite), model.state.value.library.favorites)
+        model.handle(Action.DownloadBook)
         advanceUntilIdle()
-        assertEquals("Example Camp", model.state.value.library.event)
-        model.handle(Action.ToggleFavorite("Example Camp", model.state.value.page!!.entries.first()))
+        assertEquals(listOf(1, 2, 3), requests)
+        assertEquals(Code.DOWNLOADED, model.state.value.notice?.code)
+        assertEquals("Test", model.state.value.library.event)
+        assertEquals(42, model.state.value.library.bookCount)
+        assertEquals(listOf(favorite), model.state.value.library.favorites)
+        model.handle(Action.ToggleFavorite("Test", entries[1]))
+        advanceUntilIdle()
+        assertEquals(setOf(favorite.extension, entries[1].extension),
+            model.state.value.library.favorites.map { it.extension }.toSet())
         model.handle(Action.Logout)
         advanceUntilIdle()
         assertTrue(signedOut)
         assertNull(model.state.value.account)
-        assertNull(model.state.value.page)
-        assertTrue(model.state.value.library.favorites.isEmpty())
-        assertEquals("Public", model.state.value.library.event)
+        assertEquals("Test", model.state.value.library.event)
+        assertEquals(42, model.state.value.library.bookCount)
+        assertEquals(setOf(favorite.extension, entries[1].extension),
+            model.state.value.library.favorites.map { it.extension }.toSet())
     }
 }

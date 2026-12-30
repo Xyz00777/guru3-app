@@ -87,13 +87,12 @@
     <!-- Clear cache, help and Impressum dialogs -->
     <string name="clear_cache_title">Clear cache?</string>
     <string name="clear_cache_message_public">Delete cached search pages and the downloaded phonebook for public use? Favorites will stay.</string>
-    <string name="clear_cache_message_session">Delete cached search pages and the downloaded phonebook for this session? Favorites will stay.</string>
     <string name="clear_cache_daily_note">Daily refresh will turn off.</string>
-    <string name="help_text">Type 3 or more characters for automatic search, or press Search for a shorter term.\n\nClear the search to browse favorites and saved entries. Without a download, offline searches need the same term, sorting and page. Download the full phonebook for on-device searches. Refresh cache checks only the displayed page online.\n\nRefresh now updates the full phonebook. Public contacts download in batches via CardDAV. Later updates fetch only changes when possible.\n\nYou can turn on daily refresh after downloading the public phonebook. It updates about every 24 hours when connected, without storing a login. Signed-in phonebooks must be downloaded page by page with the app open.\n\nTap a star to add or remove a favorite. Clearing the cache keeps favorites. Changing events removes them.\n\nIn Options you can limit full sync to WLAN, choose what tapping an extension does, show favorite groups and change the language. Long-pressing an extension always copies it. Events lets you download the phonebook of another event.\n\nSigned-in searches, cache, favorites and downloads stay in memory for this session only. Logging out restores the public cache.</string>
+    <string name="help_text">Type 3 or more characters for automatic search, or press Search for a shorter term.\n\nClear the search to browse favorites and saved entries. Without a download, offline searches need the same term, sorting and page. Download the full phonebook for on-device searches. Refresh cache checks only the displayed page online.\n\nRefresh now updates the full phonebook. Public contacts download in batches via CardDAV. Later updates fetch only changes when possible.\n\nYou can turn on daily refresh after downloading the public phonebook. It updates about every 24 hours when connected, without storing a login.\n\nTap a star to add or remove a favorite. Clearing the cache keeps favorites. Changing events removes them.\n\nIn Options you can limit full sync to WLAN, choose what tapping an extension does, show favorite groups and change the language. Long-pressing an extension always copies it. Events lets you download the phonebook of another event.\n\nSigning in enables My extensions. The public phonebook, favorites, downloads and saved pages remain available while you are signed in. Logging out ends only the account session.</string>
     <string name="impressum_text">This is an unofficial, independent project. It is not affiliated with or endorsed by EVENTPHONE or GURU3.\n\nOfficial websites:</string>
 
     <!-- Login and session -->
-    <string name="session_help">Signed-in searches, cache, favorites and downloads stay in memory for this session only. Logging out restores the public cache.</string>
+    <string name="session_help">Signing in enables My extensions. The public phonebook, favorites, downloads and saved pages remain available while you are signed in.</string>
     <string name="logging_in">Logging in…</string>
     <string name="logging_out">Logging out…</string>
     <string name="login_title">Log in to GURU3</string>
@@ -104,8 +103,7 @@
     <!-- Download and refresh confirmation -->
     <string name="book_download_title">Download full phonebook?</string>
     <string name="book_refresh_title">Refresh full phonebook?</string>
-    <string name="book_dialog_public">Public contacts download in batches via CardDAV. Later refreshes fetch only changes when possible.\n\nThe phonebook stays on this device for 7 days for offline searches. You can turn on daily refresh after downloading.</string>
-    <string name="book_dialog_private">Keep the app open while it downloads every page. This may send hundreds of requests, one per second. You can cancel at any time.\n\nThe phonebook stays in memory for this signed-in session only. Daily refresh is for public contacts only.</string>
+    <string name="book_dialog_public">The public phonebook downloads in batches via CardDAV. Later refreshes fetch only changes when possible.\n\nThe phonebook stays on this device for 7 days for offline searches. You can turn on daily refresh after downloading.</string>
     <string name="book_dialog_keep_copy">Your current copy stays available until the refresh succeeds.</string>
     <string name="download">Download</string>
     <string name="refresh">Refresh</string>
@@ -116,7 +114,6 @@
     <string name="progress_start">%1$s…</string>
     <string name="progress_count">%1$s · %2$d / %3$d %4$s</string>
     <string name="unit_contacts">contacts</string>
-    <string name="unit_pages">pages</string>
 
     <!-- Extension rows -->
     <string name="action_open_dialer">Open dialer</string>

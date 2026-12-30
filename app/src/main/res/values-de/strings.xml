@@ -87,13 +87,12 @@
     <!-- Dialoge für Cache löschen, Hilfe und Impressum -->
     <string name="clear_cache_title">Cache löschen?</string>
     <string name="clear_cache_message_public">Gespeicherte Suchseiten und das heruntergeladene Telefonbuch für die öffentliche Nutzung löschen? Favoriten bleiben erhalten.</string>
-    <string name="clear_cache_message_session">Gespeicherte Suchseiten und das heruntergeladene Telefonbuch für diese Sitzung löschen? Favoriten bleiben erhalten.</string>
     <string name="clear_cache_daily_note">Die tägliche Aktualisierung wird ausgeschaltet.</string>
-    <string name="help_text">Gib 3 oder mehr Zeichen für die automatische Suche ein, oder tippe bei einem kürzeren Begriff auf Suchen.\n\nLösche die Suche, um Favoriten und gespeicherte Einträge zu durchsuchen. Ohne Download brauchen Offline-Suchen denselben Begriff, dieselbe Sortierung und dieselbe Seite. Lade das vollständige Telefonbuch herunter, um auf dem Gerät zu suchen. „Cache aktualisieren“ prüft nur die angezeigte Seite online.\n\n„Jetzt aktualisieren“ lädt das vollständige Telefonbuch neu. Öffentliche Kontakte werden in Stapeln über CardDAV geladen. Spätere Aktualisierungen holen nur Änderungen, wenn möglich.\n\nNach dem Herunterladen des öffentlichen Telefonbuchs kannst du die tägliche Aktualisierung einschalten. Sie läuft etwa alle 24 Stunden, wenn eine Verbindung besteht, und speichert kein Login. Angemeldete Telefonbücher müssen Seite für Seite mit geöffneter App heruntergeladen werden.\n\nTippe auf einen Stern, um einen Favoriten hinzuzufügen oder zu entfernen. Beim Löschen des Caches bleiben Favoriten erhalten. Beim Wechsel des Events werden sie entfernt.\n\nIn den Optionen kannst du die vollständige Synchronisierung auf WLAN beschränken, festlegen, was ein Tippen auf eine Durchwahl tut, Favoritengruppen einblenden und die Sprache ändern. Ein langes Drücken auf eine Durchwahl kopiert sie immer. Unter Events kannst du das Telefonbuch eines anderen Events herunterladen.\n\nAngemeldete Suchen, Cache, Favoriten und Downloads bleiben nur für diese Sitzung im Speicher. Beim Abmelden wird der öffentliche Cache wiederhergestellt.</string>
+    <string name="help_text">Gib 3 oder mehr Zeichen für die automatische Suche ein, oder tippe bei einem kürzeren Begriff auf Suchen.\n\nLösche die Suche, um Favoriten und gespeicherte Einträge zu durchsuchen. Ohne Download brauchen Offline-Suchen denselben Begriff, dieselbe Sortierung und dieselbe Seite. Lade das vollständige Telefonbuch herunter, um auf dem Gerät zu suchen. „Cache aktualisieren“ prüft nur die angezeigte Seite online.\n\n„Jetzt aktualisieren“ lädt das vollständige Telefonbuch neu. Öffentliche Kontakte werden in Stapeln über CardDAV geladen. Spätere Aktualisierungen holen nur Änderungen, wenn möglich.\n\nNach dem Herunterladen des öffentlichen Telefonbuchs kannst du die tägliche Aktualisierung einschalten. Sie läuft etwa alle 24 Stunden, wenn eine Verbindung besteht, und speichert kein Login.\n\nTippe auf einen Stern, um einen Favoriten hinzuzufügen oder zu entfernen. Beim Löschen des Caches bleiben Favoriten erhalten. Beim Wechsel des Events werden sie entfernt.\n\nIn den Optionen kannst du die vollständige Synchronisierung auf WLAN beschränken, festlegen, was ein Tippen auf eine Durchwahl tut, Favoritengruppen einblenden und die Sprache ändern. Ein langes Drücken auf eine Durchwahl kopiert sie immer. Unter Events kannst du das Telefonbuch eines anderen Events herunterladen.\n\nMit der Anmeldung werden „Meine Durchwahlen“ verfügbar. Das öffentliche Telefonbuch, Favoriten, Downloads und gespeicherte Seiten bleiben während der Anmeldung verfügbar. Beim Abmelden endet nur die Kontositzung.</string>
     <string name="impressum_text">Dies ist ein inoffizielles, unabhängiges Projekt. Es ist nicht mit EVENTPHONE oder GURU3 verbunden und wird von ihnen nicht unterstützt.\n\nOffizielle Websites:</string>
 
     <!-- Anmeldung und Sitzung -->
-    <string name="session_help">Angemeldete Suchen, Cache, Favoriten und Downloads bleiben nur für diese Sitzung im Speicher. Beim Abmelden wird der öffentliche Cache wiederhergestellt.</string>
+    <string name="session_help">Mit der Anmeldung werden „Meine Durchwahlen“ verfügbar. Das öffentliche Telefonbuch, Favoriten, Downloads und gespeicherte Seiten bleiben während der Anmeldung verfügbar.</string>
     <string name="logging_in">Anmeldung läuft…</string>
     <string name="logging_out">Abmeldung läuft…</string>
     <string name="login_title">Bei GURU3 anmelden</string>
@@ -104,8 +103,7 @@
     <!-- Bestätigung für Download und Aktualisierung -->
     <string name="book_download_title">Vollständiges Telefonbuch herunterladen?</string>
     <string name="book_refresh_title">Vollständiges Telefonbuch aktualisieren?</string>
-    <string name="book_dialog_public">Öffentliche Kontakte werden in Stapeln über CardDAV geladen. Spätere Aktualisierungen holen nur Änderungen, wenn möglich.\n\nDas Telefonbuch bleibt 7 Tage lang für Offline-Suchen auf diesem Gerät. Nach dem Herunterladen kannst du die tägliche Aktualisierung einschalten.</string>
-    <string name="book_dialog_private">Lass die App geöffnet, während sie jede Seite herunterlädt. Das kann hunderte Anfragen senden, eine pro Sekunde. Du kannst jederzeit abbrechen.\n\nDas Telefonbuch bleibt nur für diese angemeldete Sitzung im Speicher. Die tägliche Aktualisierung gilt nur für öffentliche Kontakte.</string>
+    <string name="book_dialog_public">Das öffentliche Telefonbuch wird in Stapeln über CardDAV geladen. Spätere Aktualisierungen holen nur Änderungen, wenn möglich.\n\nDas Telefonbuch bleibt 7 Tage lang für Offline-Suchen auf diesem Gerät. Nach dem Herunterladen kannst du die tägliche Aktualisierung einschalten.</string>
     <string name="book_dialog_keep_copy">Deine aktuelle Kopie bleibt verfügbar, bis die Aktualisierung erfolgreich ist.</string>
     <string name="download">Herunterladen</string>
     <string name="refresh">Aktualisieren</string>
@@ -116,7 +114,6 @@
     <string name="progress_start">%1$s…</string>
     <string name="progress_count">%1$s · %2$d / %3$d %4$s</string>
     <string name="unit_contacts">Kontakte</string>
-    <string name="unit_pages">Seiten</string>
 
     <!-- Durchwahl-Zeilen -->
     <string name="action_open_dialer">Wählhilfe öffnen</string>

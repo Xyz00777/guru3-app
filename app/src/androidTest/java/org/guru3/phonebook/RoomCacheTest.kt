@@ -265,23 +265,11 @@ class RoomCacheTest {
     }
 
     @Test
-    fun privateSessionsAreIsolatedAndClosingSharedCacheLeavesDatabaseOpen() = runBlocking {
+    fun closingSharedCacheLeavesDatabaseOpen() = runBlocking {
         cache.saveBook(book)
         cache.close()
         assertTrue(db.isOpen)
-        val session = RoomCache.privateSession(context)
-        val other = RoomCache.privateSession(context)
-        try {
-            assertNull(session.book())
-            val personal = book.copy(event = "Private", savedAt = System.currentTimeMillis())
-            session.saveBook(personal)
-            assertEquals(personal, session.book())
-            assertNull(other.book())
-            assertEquals(book, cache.book())
-        } finally {
-            session.close()
-            other.close()
-        }
+        assertEquals(book, cache.book())
     }
 
     @Test

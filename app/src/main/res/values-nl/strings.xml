@@ -87,13 +87,12 @@
     <!-- Dialogen voor cache wissen, hulp en colofon -->
     <string name="clear_cache_title">Cache wissen?</string>
     <string name="clear_cache_message_public">Opgeslagen zoekpagina’s en het gedownloade telefoonboek voor openbaar gebruik verwijderen? Favorieten blijven staan.</string>
-    <string name="clear_cache_message_session">Opgeslagen zoekpagina’s en het gedownloade telefoonboek voor deze sessie verwijderen? Favorieten blijven staan.</string>
     <string name="clear_cache_daily_note">Dagelijks vernieuwen wordt uitgeschakeld.</string>
-    <string name="help_text">Typ 3 of meer tekens voor automatisch zoeken, of tik op Zoeken voor een kortere term.\n\nWis de zoekopdracht om favorieten en opgeslagen vermeldingen te bekijken. Zonder download hebben offline zoekopdrachten dezelfde term, sortering en pagina nodig. Download het volledige telefoonboek om op het apparaat te zoeken. ‘Cache vernieuwen’ controleert alleen de getoonde pagina online.\n\n‘Nu vernieuwen’ werkt het volledige telefoonboek bij. Openbare contacten worden in batches via CardDAV gedownload. Latere vernieuwingen halen waar mogelijk alleen wijzigingen op.\n\nJe kunt dagelijks vernieuwen inschakelen na het downloaden van het openbare telefoonboek. Het werkt ongeveer elke 24 uur bij wanneer er verbinding is, zonder een login op te slaan. Aangemelde telefoonboeken moeten pagina voor pagina worden gedownload met de app open.\n\nTik op een ster om een favoriet toe te voegen of te verwijderen. Bij het wissen van de cache blijven favorieten staan. Bij het wisselen van evenement worden ze verwijderd.\n\nIn Opties kun je volledige synchronisatie beperken tot wlan, kiezen wat tikken op een toestel doet, favorietengroepen tonen en de taal wijzigen. Lang indrukken op een toestel kopieert het altijd. Bij Evenementen kun je het telefoonboek van een ander evenement downloaden.\n\nAangemelde zoekopdrachten, cache, favorieten en downloads blijven alleen voor deze sessie in het geheugen. Uitloggen herstelt de openbare cache.</string>
+    <string name="help_text">Typ 3 of meer tekens voor automatisch zoeken, of tik op Zoeken voor een kortere term.\n\nWis de zoekopdracht om favorieten en opgeslagen vermeldingen te bekijken. Zonder download hebben offline zoekopdrachten dezelfde term, sortering en pagina nodig. Download het volledige telefoonboek om op het apparaat te zoeken. ‘Cache vernieuwen’ controleert alleen de getoonde pagina online.\n\n‘Nu vernieuwen’ werkt het volledige telefoonboek bij. Openbare contacten worden in batches via CardDAV gedownload. Latere vernieuwingen halen waar mogelijk alleen wijzigingen op.\n\nJe kunt dagelijks vernieuwen inschakelen na het downloaden van het openbare telefoonboek. Het werkt ongeveer elke 24 uur bij wanneer er verbinding is, zonder een login op te slaan.\n\nTik op een ster om een favoriet toe te voegen of te verwijderen. Bij het wissen van de cache blijven favorieten staan. Bij het wisselen van evenement worden ze verwijderd.\n\nIn Opties kun je volledige synchronisatie beperken tot wlan, kiezen wat tikken op een toestel doet, favorietengroepen tonen en de taal wijzigen. Lang indrukken op een toestel kopieert het altijd. Bij Evenementen kun je het telefoonboek van een ander evenement downloaden.\n\nInloggen maakt ‘Mijn toestellen’ beschikbaar. Het openbare telefoonboek, favorieten, downloads en opgeslagen pagina’s blijven beschikbaar terwijl je bent ingelogd. Uitloggen beëindigt alleen de accountsessie.</string>
     <string name="impressum_text">Dit is een onofficieel, onafhankelijk project. Het is niet verbonden aan en wordt niet gesteund door EVENTPHONE of GURU3.\n\nOfficiële websites:</string>
 
     <!-- Inloggen en sessie -->
-    <string name="session_help">Aangemelde zoekopdrachten, cache, favorieten en downloads blijven alleen voor deze sessie in het geheugen. Uitloggen herstelt de openbare cache.</string>
+    <string name="session_help">Inloggen maakt ‘Mijn toestellen’ beschikbaar. Het openbare telefoonboek, favorieten, downloads en opgeslagen pagina’s blijven beschikbaar terwijl je bent ingelogd.</string>
     <string name="logging_in">Bezig met inloggen…</string>
     <string name="logging_out">Bezig met uitloggen…</string>
     <string name="login_title">Inloggen bij GURU3</string>
@@ -104,8 +103,7 @@
     <!-- Bevestiging voor downloaden en vernieuwen -->
     <string name="book_download_title">Volledig telefoonboek downloaden?</string>
     <string name="book_refresh_title">Volledig telefoonboek vernieuwen?</string>
-    <string name="book_dialog_public">Openbare contacten worden in batches via CardDAV gedownload. Latere vernieuwingen halen waar mogelijk alleen wijzigingen op.\n\nHet telefoonboek blijft 7 dagen op dit apparaat voor offline zoeken. Na het downloaden kun je dagelijks vernieuwen inschakelen.</string>
-    <string name="book_dialog_private">Houd de app open terwijl elke pagina wordt gedownload. Dit kan honderden verzoeken versturen, één per seconde. Je kunt altijd annuleren.\n\nHet telefoonboek blijft alleen voor deze aangemelde sessie in het geheugen. Dagelijks vernieuwen is alleen voor openbare contacten.</string>
+    <string name="book_dialog_public">Het openbare telefoonboek wordt in batches via CardDAV gedownload. Latere vernieuwingen halen waar mogelijk alleen wijzigingen op.\n\nHet telefoonboek blijft 7 dagen op dit apparaat voor offline zoeken. Na het downloaden kun je dagelijks vernieuwen inschakelen.</string>
     <string name="book_dialog_keep_copy">Je huidige kopie blijft beschikbaar tot het vernieuwen lukt.</string>
     <string name="download">Downloaden</string>
     <string name="refresh">Vernieuwen</string>
@@ -116,7 +114,6 @@
     <string name="progress_start">%1$s…</string>
     <string name="progress_count">%1$s · %2$d / %3$d %4$s</string>
     <string name="unit_contacts">contacten</string>
-    <string name="unit_pages">pagina’s</string>
 
     <!-- Toestelrijen -->
     <string name="action_open_dialer">Kiezer openen</string>

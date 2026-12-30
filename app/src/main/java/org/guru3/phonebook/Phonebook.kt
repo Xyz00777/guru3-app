@@ -78,13 +78,13 @@ fun interface PhonebookSource {
 }
 
 class PhonebookViewModel(
-    private val publicDirectory: Directory,
+    private val directory: Directory,
     private val schedule: RefreshSchedule? = null,
-    private val settingsStore: SettingsStore = MemorySettingsStore(),
-    private val privateCache: () -> PageCache = { throw IOException() }
+    private val settingsStore: SettingsStore = MemorySettingsStore()
 ) : ViewModel() {
-    private var directory = publicDirectory
+    private var accountSession: AccountSession? = null
     private var downloadJob: Job? = null
+    private var myJob: Job? = null
     private val current = MutableStateFlow(SearchUiState())
     val state = current.asStateFlow()
     private var work: Job? = null
@@ -108,7 +108,9 @@ class PhonebookViewModel(
     }
 
     override fun onCleared() {
-        if (directory !== publicDirectory) directory.close()
+        myJob?.cancel()
+        accountSession?.discard()
+        accountSession = null
     }
 
     private fun cancelDownload(code: String? = null) {
@@ -118,10 +120,9 @@ class PhonebookViewModel(
             notice = code?.let { UiNotice(it) })
     }
 
-    private fun download(forcedEvent: String? = null, publicEventOnly: Boolean = false) {
+    private fun download(forcedEvent: String? = null) {
         val screen = current.value
         if (screen.download != null || screen.offline) return
-        if (publicEventOnly && (directory !== publicDirectory || screen.account != null)) return
         if (screen.settings.wifiOnly && !screen.unmetered) {
             current.value = screen.copy(notice = UiNotice(Code.WIFI_REQUIRED))
             return
@@ -140,11 +141,9 @@ class PhonebookViewModel(
                 work?.cancel()
                 failedKey = null
                 current.value = current.value.copy(query = "", page = null, error = null, busy = null)
-                if (directory === publicDirectory) {
-                    settingsStore.recordSync(now, null)
-                    current.value = current.value.copy(sync = settingsStore.sync())
-                    if (schedule?.enabled == true) schedule.setEnabled(true)
-                }
+                settingsStore.recordSync(now, null)
+                current.value = current.value.copy(sync = settingsStore.sync())
+                if (schedule?.enabled == true) schedule.setEnabled(true)
                 loadLibrary()
                 UiNotice(Code.DOWNLOADED, book.entries.size.toString(), book.event)
             } catch (e: Exception) {
@@ -157,7 +156,7 @@ class PhonebookViewModel(
                     is android.database.SQLException -> error = Code.STORAGE
                     else -> throw e
                 }
-                if (error != null && directory === publicDirectory) {
+                if (error != null) {
                     settingsStore.recordSync(now, error)
                     current.value = current.value.copy(sync = settingsStore.sync())
                 }
@@ -175,21 +174,19 @@ class PhonebookViewModel(
     }
 
     private fun login(action: Action.Login) {
-        if (directory !== publicDirectory || current.value.offline || action.username.isBlank() ||
-            action.password.isEmpty()) return
-        cancelDownload()
-        work?.cancel()
+        if (current.value.offline || action.username.isBlank() || action.password.isEmpty()) return
         current.value = current.value.copy(accountBusy = true, busy = null)
         viewModelScope.launch {
             val user = action.username.trim()
             try {
-                directory = publicDirectory.login(user, action.password, privateCache)
-                failedKey = null
-                current.value = SearchUiState(offline = current.value.offline,
-                    unmetered = current.value.unmetered,
-                    library = Library(), settings = current.value.settings,
-                    sync = current.value.sync, events = current.value.events,
-                    account = user, dailyRefresh = false,
+                val session = directory.login(user, action.password)
+                myJob?.cancel()
+                myJob = null
+                val previous = accountSession
+                accountSession = session
+                previous?.discard()
+                current.value = current.value.copy(accountBusy = false, account = user,
+                    myExtensions = null, myBusy = false, myError = null,
                     notice = UiNotice(Code.SIGNED_IN, user))
             } catch (_: IOException) {
                 current.value = current.value.copy(accountBusy = false, notice = UiNotice(Code.LOGIN_FAILED))
@@ -198,23 +195,19 @@ class PhonebookViewModel(
     }
 
     private fun logout() {
-        if (directory === publicDirectory) return
-        cancelDownload()
-        work?.cancel()
-        failedKey = null
-        val previous = directory
-        directory = publicDirectory
+        val session = accountSession ?: return
+        myJob?.cancel()
+        myJob = null
         current.value = current.value.copy(accountBusy = true, myExtensions = null, myBusy = false,
             myError = null)
         viewModelScope.launch {
             val online = !current.value.offline
             val remote = try {
-                withTimeoutOrNull(6000) { previous.logout(online); online } == true
+                withTimeoutOrNull(6000) { session.logout(online); online } == true
             } catch (_: IOException) { false }
-            current.value = current.value.copy(page = null, query = "", error = null, busy = null,
-                account = null, accountBusy = false, notice = UiNotice(
-                    if (remote) Code.SIGNED_OUT else Code.SIGNED_OUT_LOCAL))
-            reloadLocal()
+            if (accountSession === session) accountSession = null
+            current.value = current.value.copy(account = null, accountBusy = false,
+                notice = UiNotice(if (remote) Code.SIGNED_OUT else Code.SIGNED_OUT_LOCAL))
         }
     }
 
@@ -223,7 +216,7 @@ class PhonebookViewModel(
         current.value = current.value.copy(eventsBusy = true, eventsFailed = false)
         viewModelScope.launch {
             try {
-                val list = publicDirectory.events()
+                val list = directory.events()
                 current.value = current.value.copy(events = list, eventsBusy = false, eventsFailed = false)
             } catch (_: IOException) {
                 current.value = current.value.copy(eventsBusy = false, eventsFailed = true)
@@ -237,15 +230,23 @@ class PhonebookViewModel(
             current.value = current.value.copy(myError = Code.MY_LOAD_FAILED)
             return
         }
-        val owner = directory
+        val session = accountSession
+        if (session == null) {
+            current.value = current.value.copy(myError = Code.MY_SESSION_EXPIRED)
+            return
+        }
+        val user = current.value.account
         current.value = current.value.copy(myBusy = true, myError = null)
-        viewModelScope.launch {
+        myJob?.cancel()
+        myJob = viewModelScope.launch {
             try {
-                val result = owner.ownExtensions()
-                if (owner !== directory) return@launch
+                val result = session.ownExtensions()
+                if (current.value.account != user) return@launch
                 current.value = current.value.copy(myExtensions = result, myBusy = false, myError = null)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
-                if (owner !== directory) return@launch
+                if (current.value.account != user) return@launch
                 current.value = current.value.copy(myBusy = false,
                     myError = if (e is LoginRequired) Code.MY_SESSION_EXPIRED else Code.MY_LOAD_FAILED)
             }
@@ -255,22 +256,16 @@ class PhonebookViewModel(
     // Local writes outlive search edits. Read the latest screen after suspension
     // so a completed star tap cannot restore a previous query or page.
     private fun updateLibrary(change: suspend Directory.() -> Unit) {
-        val owner = directory
         viewModelScope.launch {
             try {
-                owner.change()
-                if (owner !== directory) return@launch
-                val library = owner.library()
-                if (owner === directory) {
-                    val public = owner === publicDirectory
-                    if (public && library.bookSavedAt == null && schedule?.enabled == true)
-                        schedule.setEnabled(false)
-                    current.value = current.value.copy(library = library,
-                        dailyRefresh = public && schedule?.enabled == true,
-                        sync = settingsStore.sync())
-                }
+                directory.change()
+                val library = directory.library()
+                if (library.bookSavedAt == null && schedule?.enabled == true)
+                    schedule.setEnabled(false)
+                current.value = current.value.copy(library = library,
+                    dailyRefresh = schedule?.enabled == true,
+                    sync = settingsStore.sync())
             } catch (_: android.database.SQLException) {
-                if (owner !== directory) return@launch
                 current.value = current.value.copy(error = UiNotice(Code.STORAGE_SAVED))
             }
         }
@@ -285,10 +280,14 @@ class PhonebookViewModel(
             Action.Logout -> logout()
             Action.DownloadBook -> download()
             Action.RefreshBook -> download(screen.library.event.takeIf { it.isNotBlank() })
-            is Action.DownloadEvent -> download(action.event, publicEventOnly = true)
+            is Action.DownloadEvent -> download(action.event)
             Action.LoadEvents -> loadEvents()
             Action.ShowMyExtensions -> showMyExtensions()
-            Action.HideMyExtensions -> current.value = screen.copy(myExtensions = null, myBusy = false, myError = null)
+            Action.HideMyExtensions -> {
+                myJob?.cancel()
+                myJob = null
+                current.value = screen.copy(myExtensions = null, myBusy = false, myError = null)
+            }
             is Action.SetWifiOnly -> {
                 val settings = screen.settings.copy(wifiOnly = action.enabled)
                 settingsStore.save(settings)
@@ -322,8 +321,7 @@ class PhonebookViewModel(
                 setFavoriteGroup(action.event, action.entry, action.group)
             }
             is Action.SetDailyRefresh -> {
-                if (directory !== publicDirectory || schedule == null ||
-                    (action.enabled && screen.library.bookSavedAt == null)) return
+                if (schedule == null || (action.enabled && screen.library.bookSavedAt == null)) return
                 val ok = schedule.setEnabled(action.enabled)
                 current.value = screen.copy(dailyRefresh = schedule.enabled,
                     notice = if (ok) null else UiNotice(Code.SCHEDULE_FAILED))
@@ -347,7 +345,7 @@ class PhonebookViewModel(
                 work?.cancel()
                 failedKey = null
                 cancelDownload()
-                if (directory === publicDirectory) schedule?.setEnabled(false)
+                schedule?.setEnabled(false)
                 current.value = screen.copy(query = "", page = null, busy = null, error = null,
                     notice = null, download = null, dailyRefresh = false,
                     myExtensions = null, myBusy = false, myError = null)
@@ -396,7 +394,6 @@ class PhonebookViewModel(
                 ensureActive()
                 failedKey = key
                 val message = when {
-                    e is LoginRequired && current.value.account != null -> UiNotice(Code.SESSION_EXPIRED)
                     e is LoginRequired -> UiNotice(Code.LOGIN_REQUIRED)
                     refresh -> UiNotice(Code.REFRESH_FAILED)
                     e is NotSaved -> UiNotice(Code.OFFLINE_PAGE)
